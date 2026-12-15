@@ -782,6 +782,7 @@ function ChatWorkspace() {
     top: 0,
     frame: null as number | null,
   });
+  const searchTransitionScrollTopRef = useRef(0);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showConversationDetails, setShowConversationDetails] = useState(false);
   const chatMenuRef = useDismissOnOutside<HTMLDivElement>(showChatMenu, () => setShowChatMenu(false));
@@ -876,6 +877,11 @@ function ChatWorkspace() {
     if (search) setSearchHidden(false);
     conversationScrollRef.current.top = conversationListRef.current?.scrollTop ?? 0;
   }, [search]);
+  useLayoutEffect(() => {
+    const element = conversationListRef.current;
+    if (!element) return;
+    element.scrollTop = searchTransitionScrollTopRef.current;
+  }, [searchHidden]);
   useEffect(() => () => {
     if (conversationScrollRef.current.frame !== null) cancelAnimationFrame(conversationScrollRef.current.frame);
   }, []);
@@ -965,14 +971,14 @@ function ChatWorkspace() {
       const currentTop = element.scrollTop;
       const delta = currentTop - previousTop;
       conversationScrollRef.current.top = currentTop;
-      if (currentTop <= 8) {
+      if (currentTop <= 0) {
+        searchTransitionScrollTopRef.current = currentTop;
         setSearchHidden(false);
         return;
       }
       if (delta > 0) {
+        searchTransitionScrollTopRef.current = currentTop;
         setSearchHidden(true);
-      } else if (delta < 0) {
-        setSearchHidden(false);
       }
     });
   }, [search]);
