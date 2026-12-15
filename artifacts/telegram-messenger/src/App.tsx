@@ -482,16 +482,14 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
           onClose();
           return;
         }
-        if (event.target === event.currentTarget) onClose();
+        onClose();
       }}
       onPointerCancel={() => { gestureStartRef.current = null; }}
     >
       <button type="button" className="message-image-viewer-close" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
-      {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--previous" onClick={() => setIndex(current => (current - 1 + sources.length) % sources.length)} aria-label="Предыдущее фото"><ArrowLeft size={24}/></button>}
       {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : loadedImage?.src === source
         ? <img src={loadedImage.url} alt={`Фото ${index + 1} из ${sources.length}`} />
         : <LoaderCircle className="spin" size={28}/>}
-      {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--next" onClick={() => setIndex(current => (current + 1) % sources.length)} aria-label="Следующее фото"><ArrowRight size={24}/></button>}
     </div>,
     document.body,
   );
@@ -979,10 +977,10 @@ function ChatWorkspace() {
       }
       conversationScrollRef.current.accumulatedDelta += delta;
 
-      if (conversationScrollRef.current.accumulatedDelta >= 28) {
+      if (conversationScrollRef.current.accumulatedDelta >= 12) {
         setSearchHidden(true);
         conversationScrollRef.current.accumulatedDelta = 0;
-      } else if (conversationScrollRef.current.accumulatedDelta <= -28) {
+      } else if (conversationScrollRef.current.accumulatedDelta <= -12) {
         setSearchHidden(false);
         conversationScrollRef.current.accumulatedDelta = 0;
       }
