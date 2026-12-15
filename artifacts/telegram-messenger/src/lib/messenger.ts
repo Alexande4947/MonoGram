@@ -18,6 +18,7 @@ export type DirectMessage = {
   authorUsername: string;
   content: string;
   imageUrl?: string | null;
+  imageUrls?: string[];
   createdAt: string;
   replyTo?: { id: string; authorName: string; content: string } | null;
   forwardedFrom?: string | null;
@@ -127,6 +128,7 @@ export function sendMessage(input: {
   authorId: string;
   content: string;
   imagePath?: string;
+  imagePaths?: string[];
   replyToMessageId?: string;
 }): Promise<DirectMessage> {
   return apiRequest('/api/messenger/messages', {
@@ -135,6 +137,7 @@ export function sendMessage(input: {
       conversationId: input.conversationId,
       content: input.content,
       imagePath: input.imagePath,
+      imagePaths: input.imagePaths,
       replyToMessageId: input.replyToMessageId,
     }),
   });

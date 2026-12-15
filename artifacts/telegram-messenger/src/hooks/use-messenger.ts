@@ -125,8 +125,8 @@ export function useStartConversation(userId: string) {
 export function useSendMessage(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ optimisticImageUrl: _optimisticImageUrl, ...input }: Parameters<typeof sendMessage>[0] & {
-      optimisticImageUrl?: string;
+    mutationFn: ({ optimisticImageUrls: _optimisticImageUrls, ...input }: Parameters<typeof sendMessage>[0] & {
+      optimisticImageUrls?: string[];
     }) => sendMessage(input),
     onMutate: async (input) => {
       const queryKey = messengerKeys.messages(input.conversationId);
@@ -139,7 +139,8 @@ export function useSendMessage(userId: string) {
         authorName: 'Вы',
         authorUsername: '',
         content: input.content,
-        imageUrl: input.optimisticImageUrl ?? null,
+        imageUrl: input.optimisticImageUrls?.[0] ?? null,
+        imageUrls: input.optimisticImageUrls,
         createdAt: new Date().toISOString(),
         isRead: false,
         replyTo: input.replyToMessageId
