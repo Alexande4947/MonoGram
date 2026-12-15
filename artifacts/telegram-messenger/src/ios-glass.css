@@ -201,11 +201,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .mono-tabbar {
   position: fixed; z-index: 40;
   left: 50%; bottom: calc(10px + var(--safe-b));
-  width: min(calc(100% - 24px), 440px); height: 66px; padding: 5px;
+  width: min(calc(100% - 24px), 440px); height: 58px; padding: 4px;
   transform: translateX(-50%);
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
   border: 1px solid var(--glass-border);
-  border-radius: 33px;
+  border-radius: 29px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .015) 62%),
     var(--glass);
@@ -221,9 +221,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   transition: background .25s, color .25s, transform .15s;
 }
 .mono-tab:active { transform: scale(.94); }
-.mono-tab__icon { position: relative; width: 28px; height: 28px; display: grid; place-items: center; }
-.mono-tab__icon svg { width: 25px; height: 25px; }
-.mono-tab__label { font-size: 11px; font-weight: 600; line-height: 1; }
+.mono-tab__icon { position: relative; width: 26px; height: 26px; display: grid; place-items: center; }
+.mono-tab__icon svg { width: 23px; height: 23px; }
+.mono-tab__label { font-size: 10px; font-weight: 600; line-height: 1; }
 .mono-tab--active {
   color: var(--blue);
   background: linear-gradient(145deg, color-mix(in srgb, var(--blue) 14%, var(--glass)), var(--glass));
@@ -346,11 +346,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap;
 }
 .chat-header-actions { position: relative; z-index: 30; display: flex; gap: 10px; }
-.chat-search-shell { height: 46px; overflow: hidden; will-change: height, opacity, transform; transition: height .22s cubic-bezier(.2,.8,.25,1), opacity .18s ease, transform .22s cubic-bezier(.2,.8,.25,1); }
+.chat-search-shell { height: 42px; overflow: hidden; will-change: height, opacity, transform; transition: height .18s cubic-bezier(.2,.8,.25,1), opacity .14s ease, transform .18s cubic-bezier(.2,.8,.25,1); }
 .chat-search-shell--hidden { height: 0; opacity: 0; transform: translateY(-10px); pointer-events: none; }
 
 .search-control {
-  height: 46px; margin: 0; padding: 0 16px; gap: 10px;
+  height: 42px; margin: 0; padding: 0 14px; gap: 8px;
   display: flex; align-items: center;
   border-radius: 23px; color: var(--text-2);
 }
@@ -530,7 +530,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .message-image-viewer {
   position: fixed; z-index: 5000; inset: 0; display: grid; place-items: center;
-  padding: 64px 76px; background: var(--bg-edge); touch-action: none;
+  padding: 64px 76px; background: var(--bg-edge); touch-action: pan-y;
   animation: forward-overlay-in .18s ease-out;
 }
 .message-image-viewer img { max-width: 100%; max-height: calc(100dvh - 128px); object-fit: contain; border-radius: 12px; box-shadow: 0 18px 54px rgba(20, 35, 60, .22); user-select: none; -webkit-user-drag: none; }
@@ -1154,7 +1154,7 @@ html, body { background-color: var(--bg-edge); color: var(--text); }
 .search-control:focus-within, .directory-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--tint); }
 .directory-toolbar { display: block; }
 .directory-toolbar > span { display: none; }
-.chat-search { margin: 0; }
+.chat-search { height: 42px; margin: 0; }
 .directory-search { width: 100%; min-width: 0; margin: 0; background: var(--glass); }
 .mono-contact-search { margin: 0 0 12px; background: var(--glass); }
 .mono-settings-search { margin: 0 0 12px; }
