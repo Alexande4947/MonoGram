@@ -39,7 +39,7 @@
 
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  --blur: blur(40px) saturate(195%);
+  --blur: blur(24px) saturate(180%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -302,6 +302,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   animation: pop-in .18s cubic-bezier(.3, .9, .3, 1);
   transform-origin: top right;
 }
+.chat-header-menu, .mono-screen-menu, .tg-profile-bio-menu, .tg-profile-username-menu, .conversation-details {
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+}
 .chat-header-menu button, .mono-screen-menu button, .tg-profile-bio-menu button, .tg-profile-username-menu button {
   width: 100%; min-height: 48px; padding: 0 14px;
   display: flex; align-items: center; gap: 12px;
@@ -357,6 +361,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .chat-search-shell { height: 42px; flex: 0 0 42px; overflow: hidden; contain: layout paint; will-change: opacity, transform, margin; transition: opacity .22s ease, transform .24s cubic-bezier(.2,.8,.25,1), margin .24s cubic-bezier(.2,.8,.25,1); }
 .chat-search-shell--hidden { margin-top: -42px; opacity: 0; transform: translateY(-46px); pointer-events: none; }
 .chat-search-shell > .search-control { transform: translateZ(0); }
+.chat-search-shell .search-control {
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+}
 
 .search-control {
   height: 42px; margin: 0; padding: 0 14px; gap: 8px;
@@ -614,7 +622,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .message-action-items button:hover { background: var(--hover); }
 .message-action-items button.is-destructive, .message-delete-chat { color: var(--red); }
 .message-delete-chat { width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 9px 0 2px; border: 0; border-top: 1px solid var(--sep); background: transparent; font: inherit; font-size: 13px; text-align: left; }
-.message-delete-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(18, 30, 48, .2); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.message-delete-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(18, 30, 48, .2); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
 .message-delete-confirm { width: min(420px, 100%); padding: 22px; border: 1px solid var(--glass-border); border-radius: 24px; background: var(--glass); color: var(--text); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-edge), 0 18px 56px rgba(20, 35, 60, .25); animation: message-menu-in .16s ease-out; }
 .message-delete-confirm h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; }
 .message-delete-confirm p { margin: 10px 0 20px; color: var(--text-2); font-size: 14px; line-height: 1.45; }
@@ -890,7 +898,7 @@ a[href="/stars"] .mono-settings-icon { background: linear-gradient(155deg, #ffd2
 .saved-note { font-size: 14px; color: var(--green); }
 
 /* ---------- Диалоги ---------- */
-.modal-backdrop { z-index: 80; align-items: center; padding: 24px; background: rgba(10, 18, 30, .38); -webkit-backdrop-filter: blur(16px) saturate(145%); backdrop-filter: blur(16px) saturate(145%); }
+.modal-backdrop { z-index: 80; align-items: center; padding: 24px; background: rgba(10, 18, 30, .28); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
 .dialog,
 [role="dialog"],
 [role="alertdialog"],
@@ -968,8 +976,8 @@ a[href="/stars"] .mono-settings-icon { background: linear-gradient(155deg, #ffd2
   place-items: center;
   padding: 24px;
   background: rgba(16, 29, 48, .36);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
   animation: forward-overlay-in .2s ease-out both;
 }
 .message-forward-sheet {
