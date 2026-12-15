@@ -19,6 +19,7 @@ type ProfileRow = {
 const router: IRouter = Router();
 const profileFields = 'id, public_id, username, display_name, bio, avatar_url, last_seen';
 const imageMessagePrefix = 'MONOGRAM_IMAGE_V1:';
+const imageGalleryMessagePrefix = 'MONOGRAM_IMAGES_V2:';
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const messageReactionEmoji = new Set([
   '🙂', '😄', '🤔', '👏', '🥰', '🎉', '🙌', '😎', '😁', '😊', '😍', '😘', '🤗', '🤩',
@@ -63,20 +64,30 @@ function toProfile(row: ProfileRow) {
 }
 
 function decodeMessageContent(value: string) {
-  if (!value.startsWith(imageMessagePrefix)) return { content: value, imagePath: null as string | null };
+  if (!value.startsWith(imageMessagePrefix) && !value.startsWith(imageGalleryMessagePrefix)) {
+    return { content: value, imagePaths: [] as string[] };
+  }
   try {
-    const payload = JSON.parse(value.slice(imageMessagePrefix.length)) as { path?: unknown; caption?: unknown };
-    if (typeof payload.path === 'string' && typeof payload.caption === 'string') {
-      return { content: payload.caption, imagePath: payload.path };
+    const galleryPayload = value.startsWith(imageGalleryMessagePrefix);
+    const payload = JSON.parse(value.slice((galleryPayload ? imageGalleryMessagePrefix : imageMessagePrefix).length)) as {
+      path?: unknown;
+      paths?: unknown;
+      caption?: unknown;
+    };
+    if (typeof payload.caption === 'string') {
+      if (galleryPayload && Array.isArray(payload.paths) && payload.paths.every(path => typeof path === 'string')) {
+        return { content: payload.caption, imagePaths: payload.paths as string[] };
+      }
+      if (typeof payload.path === 'string') return { content: payload.caption, imagePaths: [payload.path] };
     }
   } catch {
     // Keep legacy or malformed content visible as ordinary text.
   }
-  return { content: value, imagePath: null as string | null };
+  return { content: value, imagePaths: [] as string[] };
 }
 
-function imageUrlFor(messageId: string, imagePath: string | null) {
-  return imagePath ? `/api/messenger/messages/${encodeURIComponent(messageId)}/image` : null;
+function imageUrlFor(messageId: string, imageIndex: number) {
+  return `/api/messenger/messages/${encodeURIComponent(messageId)}/image?index=${imageIndex}`;
 }
 
 async function getSupabaseMessageImage(path: string) {
@@ -86,6 +97,7 @@ async function getSupabaseMessageImage(path: string) {
     if (statusCode === 404) throw apiError('Фото не найдено.', 404);
     throw error;
   }
+
   if (!data) throw apiError('Фото не найдено.', 404);
   return data;
 }
@@ -94,6 +106,40 @@ function validateSupabaseMessageImage(image: Blob, status: number) {
   if (!allowedImageTypes.has(image.type.toLowerCase()) || image.size > maxImageBytes) {
     throw apiError('Фото должно быть JPG, PNG или WebP размером до 10 МБ.', status);
   }
+}
+
+async function validateMessageImagePath(imagePath: string, ownerId: string, status: number) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const supabaseOwnerPrefix = `${supabaseImagePathPrefix}${ownerId}/`;
+  const supabaseObjectId = imagePath.startsWith(supabaseOwnerPrefix)
+    ? imagePath.slice(supabaseOwnerPrefix.length)
+    : '';
+  const legacyOwnerPrefix = `/objects/uploads/${ownerId}/`;
+  const legacyObjectId = imagePath.startsWith(legacyOwnerPrefix)
+    ? imagePath.slice(legacyOwnerPrefix.length)
+    : '';
+
+  if (uuidPattern.test(supabaseObjectId)) {
+    const image = await getSupabaseMessageImage(`${ownerId}/${supabaseObjectId}`);
+    validateSupabaseMessageImage(image, status);
+    return;
+  }
+  if (uuidPattern.test(legacyObjectId)) {
+    let imageFile;
+    try {
+      imageFile = await objectStorageService.getObjectEntityFile(imagePath);
+    } catch (error) {
+      if (error instanceof ObjectNotFoundError) throw apiError('Фото не найдено.', status);
+      throw error;
+    }
+    const [metadata] = await imageFile.getMetadata();
+    const imageType = typeof metadata.contentType === 'string' ? metadata.contentType : '';
+    if (!allowedImageTypes.has(imageType) || Number(metadata.size) > maxImageBytes) {
+      throw apiError('Фото должно быть JPG, PNG или WebP размером до 10 МБ.', status);
+    }
+    return;
+  }
+  throw apiError('Фото не найдено.', status);
 }
 
 function handleRoute(fn: (req: Request, res: Response) => Promise<void>): RequestHandler {
@@ -378,7 +424,8 @@ router.get('/chats', handleRoute(async (req, res) => {
       authorName: author?.displayName ?? (row.author_id === id ? 'Вы' : 'Пользователь'),
       authorUsername: author?.username ?? '',
       content: decoded.content,
-      imageUrl: imageUrlFor(row.id, decoded.imagePath),
+      imageUrl: decoded.imagePaths[0] ? imageUrlFor(row.id, 0) : null,
+      imageUrls: decoded.imagePaths.map((_path, index) => imageUrlFor(row.id, index)),
       createdAt: row.created_at,
       isRead,
       readAt: isRead ? peerLastReadAt : null,
@@ -460,12 +507,13 @@ router.get('/messages', handleRoute(async (req, res) => {
       authorName: author?.displayName ?? 'Пользователь',
       authorUsername: author?.username ?? '',
       content: decoded.content,
-      imageUrl: imageUrlFor(row.id, decoded.imagePath),
+      imageUrl: decoded.imagePaths[0] ? imageUrlFor(row.id, 0) : null,
+      imageUrls: decoded.imagePaths.map((_path, index) => imageUrlFor(row.id, index)),
       createdAt: row.created_at,
       replyTo: reply ? {
         id: reply.id,
         authorName: replyAuthor?.displayName ?? 'Пользователь',
-        content: decodedReply?.content || (decodedReply?.imagePath ? 'Фото' : ''),
+        content: decodedReply?.content || (decodedReply?.imagePaths.length ? 'Фото' : ''),
       } : null,
       forwardedFrom: row.forwarded_from,
       isPinned: row.is_pinned,
@@ -646,7 +694,9 @@ router.get('/messages/:messageId/image', handleRoute(async (req, res) => {
   checkError(error);
   if (!data || !(await isMember(data.conversation_id, id))) throw apiError('Фото не найдено.', 404);
 
-  const { imagePath } = decodeMessageContent(data.content);
+  const imageIndex = Number.parseInt(String(req.query.index ?? '0'), 10);
+  const { imagePaths } = decodeMessageContent(data.content);
+  const imagePath = Number.isInteger(imageIndex) && imageIndex >= 0 ? imagePaths[imageIndex] : undefined;
   if (imagePath?.startsWith(supabaseImagePathPrefix)) {
     const storagePath = imagePath.slice(supabaseImagePathPrefix.length);
     const image = await getSupabaseMessageImage(storagePath);
@@ -689,8 +739,13 @@ router.post('/messages', handleRoute(async (req, res) => {
   const conversationId = typeof req.body?.conversationId === 'string' ? req.body.conversationId : '';
   const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
   const imagePath = typeof req.body?.imagePath === 'string' ? req.body.imagePath : '';
+  const requestedImagePaths: string[] = Array.isArray(req.body?.imagePaths)
+    ? req.body.imagePaths.filter((path: unknown): path is string => typeof path === 'string')
+    : [];
+  const imagePaths = requestedImagePaths.length ? requestedImagePaths : imagePath ? [imagePath] : [];
   const replyToMessageId = typeof req.body?.replyToMessageId === 'string' ? req.body.replyToMessageId : null;
-  if (!content && !imagePath) throw apiError('Добавьте текст или фото к сообщению.');
+  if (!content && !imagePaths.length) throw apiError('Добавьте текст или фото к сообщению.');
+  if (imagePaths.length > 10) throw apiError('Можно прикрепить до 10 фото за раз.');
   if (content.length > 4000) throw apiError('Сообщение не должно превышать 4000 символов.');
   if (!(await isMember(conversationId, id))) throw apiError('Переписка не найдена.', 404);
   if (replyToMessageId) {
@@ -703,37 +758,12 @@ router.post('/messages', handleRoute(async (req, res) => {
     if (!replyTo) throw apiError('Сообщение для ответа не найдено.', 404);
   }
   let storedContent = content;
-  if (imagePath) {
-    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const supabaseOwnerPrefix = `${supabaseImagePathPrefix}${id}/`;
-    const supabaseObjectId = imagePath.startsWith(supabaseOwnerPrefix)
-      ? imagePath.slice(supabaseOwnerPrefix.length)
-      : '';
-    const legacyOwnerPrefix = `/objects/uploads/${id}/`;
-    const legacyObjectId = imagePath.startsWith(legacyOwnerPrefix)
-      ? imagePath.slice(legacyOwnerPrefix.length)
-      : '';
-
-    if (uuidPattern.test(supabaseObjectId)) {
-      const image = await getSupabaseMessageImage(`${id}/${supabaseObjectId}`);
-      validateSupabaseMessageImage(image, 400);
-    } else if (uuidPattern.test(legacyObjectId)) {
-      let imageFile;
-      try {
-        imageFile = await objectStorageService.getObjectEntityFile(imagePath);
-      } catch (error) {
-        if (error instanceof ObjectNotFoundError) throw apiError('Фото не найдено.', 400);
-        throw error;
-      }
-      const [metadata] = await imageFile.getMetadata();
-      const imageType = typeof metadata.contentType === 'string' ? metadata.contentType : '';
-      if (!allowedImageTypes.has(imageType) || Number(metadata.size) > maxImageBytes) {
-        throw apiError('Фото должно быть JPG, PNG или WebP размером до 10 МБ.', 400);
-      }
-    } else {
-      throw apiError('Фото не найдено.', 400);
-    }
-    storedContent = `${imageMessagePrefix}${JSON.stringify({ path: imagePath, caption: content })}`;
+  if (imagePaths.length) {
+    await Promise.all(imagePaths.map(path => validateMessageImagePath(path, id, 400)));
+    storedContent = `${imageGalleryMessagePrefix}${JSON.stringify({
+      paths: imagePaths,
+      caption: content,
+    })}`;
     if (storedContent.length > 4000) throw apiError('Подпись к фото слишком длинная.', 400);
   }
   const { error: typingError } = await supabaseAdmin.from('dm_typing_indicators')
@@ -763,7 +793,8 @@ router.post('/messages', handleRoute(async (req, res) => {
     authorName: profile.display_name,
     authorUsername: profile.username ?? '',
     content,
-    imageUrl: imageUrlFor(data.id, imagePath || null),
+    imageUrl: imagePaths[0] ? imageUrlFor(data.id, 0) : null,
+    imageUrls: imagePaths.map((_path, index) => imageUrlFor(data.id, index)),
     createdAt: data.created_at,
   });
 }));

@@ -185,6 +185,8 @@ const userPresenceLabel = (lastSeen: Profile['lastSeen']) => {
 };
 const initials = (name?: string) => Array.from((name || '?').trim())[0]?.toUpperCase() || '?';
 const canSearchUsers = (value: string) => value.length >= 2 || /^\d+$/.test(value);
+const messageImageUrls = (message?: Pick<DirectMessage, 'imageUrl' | 'imageUrls'> | null) =>
+  message?.imageUrls?.length ? message.imageUrls : message?.imageUrl ? [message.imageUrl] : [];
 const profileIdentifier = (profile: Pick<Profile, 'username' | 'publicId'>) => (
   profile.username ? `@${profile.username}` : `ID ${profile.publicId}`
 );
@@ -290,7 +292,7 @@ function Avatar({ profile, size = 'md' }: { profile?: Pick<Profile, 'id' | 'disp
   </div>;
 }
 
-function MessageImage({ src }: { src: string }) {
+function MessageImage({ src, onOpen }: { src: string; onOpen?: () => void }) {
   const [objectUrl, setObjectUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -336,7 +338,59 @@ function MessageImage({ src }: { src: string }) {
       </span>
     </span>;
   }
-  return <img className="message-image" src={objectUrl} alt="Фото в сообщении" onError={() => setFailed(true)} />;
+  return <button type="button" className="message-image-button" onClick={onOpen} aria-label="Открыть фото на весь экран">
+    <img className="message-image" src={objectUrl} alt="Фото в сообщении" onError={() => setFailed(true)} />
+  </button>;
+}
+
+function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; initialIndex: number; onClose: () => void }) {
+  const [index, setIndex] = useState(initialIndex);
+  const [objectUrl, setObjectUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  const source = sources[index];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let localUrl = '';
+    setObjectUrl('');
+    setFailed(false);
+    apiBlobRequest(source, controller.signal).then(blob => {
+      if (controller.signal.aborted) return;
+      localUrl = URL.createObjectURL(blob);
+      setObjectUrl(localUrl);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => {
+      controller.abort();
+      if (localUrl) URL.revokeObjectURL(localUrl);
+    };
+  }, [source]);
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'ArrowLeft') setIndex(current => (current - 1 + sources.length) % sources.length);
+      if (event.key === 'ArrowRight') setIndex(current => (current + 1) % sources.length);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [onClose, sources.length]);
+
+  return createPortal(
+    <div className="message-image-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фото" onPointerDown={event => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <button type="button" className="message-image-viewer-close" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
+      {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--previous" onClick={() => setIndex(current => (current - 1 + sources.length) % sources.length)} aria-label="Предыдущее фото"><ArrowLeft size={24}/></button>}
+      {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : objectUrl
+        ? <img src={objectUrl} alt={`Фото ${index + 1} из ${sources.length}`} />
+        : <LoaderCircle className="spin" size={28}/>}
+      {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--next" onClick={() => setIndex(current => (current + 1) % sources.length)} aria-label="Следующее фото"><ArrowRight size={24}/></button>}
+      {sources.length > 1 && <span className="message-image-viewer-count">{index + 1} / {sources.length}</span>}
+    </div>,
+    document.body,
+  );
 }
 
 function AuthScreen() {
@@ -578,7 +632,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       if (chatIsOpen && !document.hidden) continue;
       if (!document.hidden && document.hasFocus()) continue;
       const body = preferences.showNotificationText
-        ? message.content || (message.imageUrl ? 'Отправил(а) фото' : 'Новое сообщение')
+        ? message.content || (messageImageUrls(message).length ? 'Отправил(а) фото' : 'Новое сообщение')
         : 'Новое сообщение';
       const notification = new Notification(chat.person.displayName, { body, tag: `monogram-chat-${chat.id}` });
       notification.onclick = () => {
@@ -650,7 +704,10 @@ function ChatWorkspace() {
   const toggleReaction = useToggleMessageReaction();
   const startConversation = useStartConversation(user?.id || '');
   const [draft, setDraft] = useState('');
-  const [pendingImage, setPendingImage] = useState<{ file: File; preview: string; uploadedPath?: string } | null>(null);
+  const [pendingImages, setPendingImages] = useState<{ file: File; preview: string; uploadedPath?: string }[]>([]);
+  const [viewerImages, setViewerImages] = useState<{ sources: string[]; initialIndex: number } | null>(null);
+  const pendingImagesRef = useRef(pendingImages);
+  pendingImagesRef.current = pendingImages;
   const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState('');
   const [errorCanRetrySend, setErrorCanRetrySend] = useState(false);
@@ -681,10 +738,12 @@ function ChatWorkspace() {
     setDraft('');
     setError('');
     setErrorCanRetrySend(false);
-    setPendingImage(null);
+    pendingImagesRef.current.forEach(image => URL.revokeObjectURL(image.preview));
+    setPendingImages([]);
     setReplyTarget(null);
     setMessageMenuId(null);
     setForwardTarget(null);
+    setViewerImages(null);
   }, [id]);
   function queueTypingStatus(conversationId: string, isTyping: boolean) {
     const request = typingRequestsRef.current
@@ -732,9 +791,8 @@ function ChatWorkspace() {
     };
   }, [id, user?.id]);
   useEffect(() => {
-    const preview = pendingImage?.preview;
-    return () => { if (preview) URL.revokeObjectURL(preview); };
-  }, [pendingImage?.preview]);
+    return () => pendingImagesRef.current.forEach(image => URL.revokeObjectURL(image.preview));
+  }, []);
   useLayoutEffect(() => {
     const messageArea = messageAreaRef.current;
     if (!id || !messageArea || messagesQuery.isLoading || !messagesQuery.data) return;
@@ -746,31 +804,34 @@ function ChatWorkspace() {
   }, [id, current?.lastMessage?.id, markRead]);
   async function send(e?: FormEvent) {
     e?.preventDefault();
-    if (!user || !id || (!draft.trim() && !pendingImage) || sendMessage.isPending || uploadingImage) return;
+    if (!user || !id || (!draft.trim() && pendingImages.length === 0) || sendMessage.isPending || uploadingImage) return;
     stopTyping();
     setError('');
     setErrorCanRetrySend(false);
+    const previewsToRevoke = pendingImages.map(image => image.preview);
     try {
-      let imagePath: string | undefined;
-      if (pendingImage) {
-        imagePath = pendingImage.uploadedPath;
-        if (!imagePath) {
-          setUploadingImage(true);
-          imagePath = await uploadMessagePhoto(pendingImage.file);
-          const uploadedPath = imagePath;
-          setPendingImage(current => current?.file === pendingImage.file ? { ...current, uploadedPath } : current);
-        }
+      let imagePaths: string[] | undefined;
+      if (pendingImages.length) {
+        setUploadingImage(true);
+        imagePaths = await Promise.all(pendingImages.map(async image => {
+          if (image.uploadedPath) return image.uploadedPath;
+          const uploadedPath = await uploadMessagePhoto(image.file);
+          setPendingImages(current => current.map(item =>
+            item.file === image.file ? { ...item, uploadedPath } : item,
+          ));
+          return uploadedPath;
+        }));
       }
       await sendMessage.mutateAsync({
         conversationId: id,
         authorId: user.id,
         content: draft.trim(),
-        imagePath,
-        optimisticImageUrl: pendingImage?.preview,
+        imagePaths,
+        optimisticImageUrls: pendingImages.map(image => image.preview),
         replyToMessageId: replyTarget?.id,
       });
       setDraft('');
-      setPendingImage(null);
+      setPendingImages([]);
       setReplyTarget(null);
       if (imageInputRef.current) imageInputRef.current.value = '';
     }
@@ -778,22 +839,36 @@ function ChatWorkspace() {
       setError(userError(e, 'Не удалось отправить сообщение.'));
       setErrorCanRetrySend(true);
     }
-    finally { setUploadingImage(false); }
+    finally {
+      previewsToRevoke.forEach(preview => URL.revokeObjectURL(preview));
+      setUploadingImage(false);
+    }
   }
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
+    const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = '';
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!files.length) return;
+    if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
       setError('Выберите фото JPG, PNG или WebP.');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (files.some(file => file.size > 10 * 1024 * 1024)) {
       setError('Фото должно быть меньше 10 МБ.');
       return;
     }
+    if (pendingImages.length + files.length > 10) {
+      setError('Можно прикрепить до 10 фото за раз.');
+      return;
+    }
     setError('');
-    setPendingImage({ file, preview: URL.createObjectURL(file) });
+    setPendingImages(current => [
+      ...current,
+      ...files.map(file => ({ file, preview: URL.createObjectURL(file) })),
+    ]);
+  }
+  function removePendingImage(preview: string) {
+    URL.revokeObjectURL(preview);
+    setPendingImages(current => current.filter(image => image.preview !== preview));
   }
   async function beginChat(value = username) {
     setStartError('');
@@ -1082,8 +1157,8 @@ function ChatWorkspace() {
                       : <Check size={14} className="row-sent-check" aria-label="Отправлено" />)}
                     <span className="row-preview-text">{lastMessage
                       ? preferences.showMessagePreviews
-                        ? `${isOwnMessage ? 'Вы: ' : ''}${lastMessage.content || (lastMessage.imageUrl ? 'Фото' : '')}`
-                        : `${isOwnMessage ? 'Вы: ' : ''}${lastMessage.imageUrl ? 'Новое фото' : 'Новое сообщение'}`
+                        ? `${isOwnMessage ? 'Вы: ' : ''}${lastMessage.content || (messageImageUrls(lastMessage).length ? 'Фото' : '')}`
+                        : `${isOwnMessage ? 'Вы: ' : ''}${messageImageUrls(lastMessage).length ? 'Новое фото' : 'Новое сообщение'}`
                       : 'Сообщений пока нет'}</span>
                   </span>
                   {unreadCount > 0 && <span className="conversation-unread" aria-label={`${unreadCount} непрочитанных`}>
@@ -1149,7 +1224,7 @@ function ChatWorkspace() {
            aria-label="Перейти к закреплённому сообщению"
          >
            <Pin size={16}/>
-           <span><b>Закреплённое сообщение</b><small>{pinnedMessage.content || (pinnedMessage.imageUrl ? 'Фото' : 'Сообщение')}</small></span>
+           <span><b>Закреплённое сообщение</b><small>{pinnedMessage.content || (messageImageUrls(pinnedMessage).length ? 'Фото' : 'Сообщение')}</small></span>
          </button>}
          <div className="message-area" ref={messageAreaRef}>
           {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread">{messages.map((message: DirectMessage) => {
@@ -1177,7 +1252,13 @@ function ChatWorkspace() {
                   onClick={() => message.replyTo && scrollToMessage(message.replyTo.id)}
                   aria-label={`Перейти к ответу: ${message.replyTo.authorName}`}
                 ><b>{message.replyTo.authorName}</b><span>{message.replyTo.content || 'Сообщение'}</span></button>}
-                {message.imageUrl && <MessageImage src={message.imageUrl} />}
+                {messageImageUrls(message).length > 0 && <div className={`message-image-gallery message-image-gallery--${Math.min(messageImageUrls(message).length, 4)}`}>
+                  {messageImageUrls(message).map((src, index) => <MessageImage
+                    key={src}
+                    src={src}
+                    onOpen={() => setViewerImages({ sources: messageImageUrls(message), initialIndex: index })}
+                  />)}
+                </div>}
                 {message.content && <p>{message.content}</p>}
                 <time>{clock(message.createdAt)} {mine && <Check size={12}/>}</time>
                 {Boolean(message.reactions?.length) && <div className="message-reactions">
@@ -1195,29 +1276,35 @@ function ChatWorkspace() {
             </div>;
           })}</div>}
         </div>
-         <form className={`composer ${pendingImage ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
+         <form className={`composer ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
            {replyTarget && <div className="composer-reply-preview">
-             <span><b>Ответ {replyTarget.authorName}</b><small>{replyTarget.content || (replyTarget.imageUrl ? 'Фото' : 'Сообщение')}</small></span>
+             <span><b>Ответ {replyTarget.authorName}</b><small>{replyTarget.content || (messageImageUrls(replyTarget).length ? 'Фото' : 'Сообщение')}</small></span>
              <button type="button" aria-label="Отменить ответ" onClick={() => setReplyTarget(null)}><X size={16}/></button>
            </div>}
-           {pendingImage && <div className="composer-image-preview"><img src={pendingImage.preview} alt="Фото для отправки"/><span>{pendingImage.file.name}</span><button type="button" aria-label="Убрать фото" onClick={() => setPendingImage(null)} data-testid="button-remove-chat-image"><X size={16}/></button></div>}
+           {pendingImages.length > 0 && <div className="composer-image-preview-list">
+             {pendingImages.map((image, index) => <div className="composer-image-preview" key={image.preview}>
+               <img src={image.preview} alt={`Фото ${index + 1} для отправки`}/>
+               <span>{image.file.name}</span>
+               <button type="button" aria-label={`Убрать фото ${index + 1}`} onClick={() => removePendingImage(image.preview)}><X size={16}/></button>
+             </div>)}
+           </div>}
            <div className="composer-main">
-             <input ref={imageInputRef} className="composer-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={selectImage} aria-label="Выбрать фото"/>
+             <input ref={imageInputRef} className="composer-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectImage} aria-label="Выбрать фото"/>
              <button className="composer-attach" type="button" aria-label="Прикрепить фото" title="Прикрепить фото" onClick={() => imageInputRef.current?.click()} disabled={sendMessage.isPending || uploadingImage} data-testid="button-attach-photo"><ImagePlus size={21}/></button>
              <div className="composer-entry">
-              <textarea ref={composerInputRef} aria-label="Текст сообщения" value={draft} onChange={e => updateDraft(e.currentTarget.value)} onBlur={() => stopTyping()} onKeyDown={e => { if (preferences.sendMessageOnEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder={pendingImage ? 'Подпись к фото…' : 'Напишите сообщение…'} maxLength={4000} rows={1} data-testid="input-message" />
+              <textarea ref={composerInputRef} aria-label="Текст сообщения" value={draft} onChange={e => updateDraft(e.currentTarget.value)} onBlur={() => stopTyping()} onKeyDown={e => { if (preferences.sendMessageOnEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder={pendingImages.length ? 'Подпись к фото…' : 'Напишите сообщение…'} maxLength={4000} rows={1} data-testid="input-message" />
               <span className="composer-count">{draft.length ? `${draft.length}/4000` : preferences.sendMessageOnEnter ? 'Ввод — отправить' : 'Ввод — новая строка'}</span>
               <button
-                className={`send-circle ${draft.trim() || pendingImage ? 'send-circle--ready' : 'send-circle--microphone'}`}
-                type={draft.trim() || pendingImage ? 'submit' : 'button'}
-                disabled={(!draft.trim() && !pendingImage) || sendMessage.isPending || uploadingImage}
-                aria-label={draft.trim() || pendingImage ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
-                title={draft.trim() || pendingImage ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
+                className={`send-circle ${draft.trim() || pendingImages.length ? 'send-circle--ready' : 'send-circle--microphone'}`}
+                type={draft.trim() || pendingImages.length ? 'submit' : 'button'}
+                disabled={(!draft.trim() && pendingImages.length === 0) || sendMessage.isPending || uploadingImage}
+                aria-label={draft.trim() || pendingImages.length ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
+                title={draft.trim() || pendingImages.length ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
                 data-testid="button-send-message"
               >
                 {sendMessage.isPending || uploadingImage
                   ? <LoaderCircle className="spin" size={17}/>
-                  : draft.trim() || pendingImage ? <Send size={17}/> : <Mic size={19}/>}
+                  : draft.trim() || pendingImages.length ? <Send size={17}/> : <Mic size={19}/>}
               </button>
              </div>
            </div>
@@ -1265,7 +1352,7 @@ function ChatWorkspace() {
             closeMessageMenu();
             requestAnimationFrame(() => composerInputRef.current?.focus());
           }}><Reply size={17}/> Ответить</button>
-          {!selectedMenuMessage.imageUrl && selectedMenuMessage.content.trim() && <button role="menuitem" onClick={() => void copyMessage(selectedMenuMessage)}><Copy size={17}/> Копировать</button>}
+          {!messageImageUrls(selectedMenuMessage).length && selectedMenuMessage.content.trim() && <button role="menuitem" onClick={() => void copyMessage(selectedMenuMessage)}><Copy size={17}/> Копировать</button>}
           <button role="menuitem" onClick={() => { setForwardTarget(selectedMenuMessage); setForwardSearch(''); setForwardError(''); closeMessageMenu(); }}><Forward size={17}/> Переслать</button>
           <button role="menuitem" onClick={() => void pinMessage(selectedMenuMessage)}><Pin size={17}/> {selectedMenuMessage.isPinned ? 'Открепить' : 'Закрепить'}</button>
           {selectedMenuMessage.authorId === user?.id && <button role="menuitem" className="is-destructive" onClick={() => { setDeleteMessageTarget(selectedMenuMessage); setConfirmDelete('message'); closeMessageMenu(); }}><Trash2 size={17}/> Удалить</button>}
@@ -1311,8 +1398,8 @@ function ChatWorkspace() {
             }} disabled={Boolean(forwardingToId)} aria-label="Закрыть список чатов"><X size={19}/></button>
           </header>
           <div className="message-forward-preview">
-            {forwardTarget.imageUrl && <img src={forwardTarget.imageUrl} alt="" />}
-            <span>{forwardTarget.content || (forwardTarget.imageUrl ? 'Фото' : 'Сообщение')}</span>
+            {messageImageUrls(forwardTarget)[0] && <img src={messageImageUrls(forwardTarget)[0]} alt="" />}
+            <span>{forwardTarget.content || (messageImageUrls(forwardTarget).length ? 'Фото' : 'Сообщение')}</span>
           </div>
           {forwardError && <p className="message-forward-error" role="alert">{forwardError}</p>}
           <label className="message-forward-search">
@@ -1331,7 +1418,7 @@ function ChatWorkspace() {
               <Avatar profile={chat.person} size="md"/>
               <span className="message-forward-chat-copy">
                 <b>{chat.person.displayName}</b>
-                <small>{chat.lastMessage?.content || (chat.lastMessage?.imageUrl ? 'Фото' : profileIdentifier(chat.person))}</small>
+                <small>{chat.lastMessage?.content || (messageImageUrls(chat.lastMessage).length ? 'Фото' : profileIdentifier(chat.person))}</small>
               </span>
               {forwardingToId === chat.id ? <LoaderCircle className="spin" size={18}/> : <ArrowRight size={18}/>}
             </button>)}
@@ -1341,6 +1428,11 @@ function ChatWorkspace() {
       </div>,
       document.body,
     )}
+    {viewerImages && <ImageViewer
+      sources={viewerImages.sources}
+      initialIndex={viewerImages.initialIndex}
+      onClose={() => setViewerImages(null)}
+    />}
     {confirmDelete && typeof document !== 'undefined' && createPortal(
       <div
         className="message-delete-overlay"
