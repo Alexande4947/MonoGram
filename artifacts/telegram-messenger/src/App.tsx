@@ -346,6 +346,7 @@ const MessageImage = memo(function MessageImage({ src, onOpen, onLoaded }: { src
   return <button
     type="button"
     className="message-image-button"
+    onPointerUp={event => event.stopPropagation()}
     onClick={event => {
       event.stopPropagation();
       onOpen?.();
@@ -456,6 +457,12 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [onClose, sources.length]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
 
   return createPortal(
     <div
@@ -773,8 +780,6 @@ function ChatWorkspace() {
   const conversationListRef = useRef<HTMLDivElement>(null);
   const conversationScrollRef = useRef({
     top: 0,
-    accumulatedDelta: 0,
-    direction: 0,
     frame: null as number | null,
   });
   const [showChatMenu, setShowChatMenu] = useState(false);
@@ -870,8 +875,6 @@ function ChatWorkspace() {
   useEffect(() => {
     if (search) setSearchHidden(false);
     conversationScrollRef.current.top = conversationListRef.current?.scrollTop ?? 0;
-    conversationScrollRef.current.accumulatedDelta = 0;
-    conversationScrollRef.current.direction = 0;
   }, [search]);
   useEffect(() => () => {
     if (conversationScrollRef.current.frame !== null) cancelAnimationFrame(conversationScrollRef.current.frame);
@@ -963,17 +966,13 @@ function ChatWorkspace() {
       const delta = currentTop - previousTop;
       conversationScrollRef.current.top = currentTop;
       if (currentTop <= 8) {
-        conversationScrollRef.current.accumulatedDelta = 0;
-        conversationScrollRef.current.direction = 0;
         setSearchHidden(false);
         return;
       }
       if (delta > 0) {
         setSearchHidden(true);
-        conversationScrollRef.current.accumulatedDelta = 0;
       } else if (delta < 0) {
         setSearchHidden(false);
-        conversationScrollRef.current.accumulatedDelta = 0;
       }
     });
   }, [search]);
@@ -1621,7 +1620,7 @@ function ChatWorkspace() {
       </div>,
       document.body,
     )}
-    {viewerImages && <ImageViewer
+    {viewerImages && typeof document !== 'undefined' && <ImageViewer
       sources={viewerImages.sources}
       initialIndex={viewerImages.initialIndex}
       onClose={() => setViewerImages(null)}
