@@ -1258,6 +1258,7 @@ function ChatWorkspace() {
                     src={src}
                     onOpen={() => setViewerImages({ sources: messageImageUrls(message), initialIndex: index })}
                   />)}
+                  {messageImageUrls(message).length > 4 && <span className="message-image-gallery-count">+{messageImageUrls(message).length - 4}</span>}
                 </div>}
                 {message.content && <p>{message.content}</p>}
                 <time>{clock(message.createdAt)} {mine && <Check size={12}/>}</time>
