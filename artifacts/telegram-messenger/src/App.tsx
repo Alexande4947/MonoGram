@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Route, Switch, Router as WouterRouter, Link, useLocation, useParams } from 'wouter';
@@ -292,7 +292,7 @@ function Avatar({ profile, size = 'md' }: { profile?: Pick<Profile, 'id' | 'disp
   </div>;
 }
 
-function MessageImage({ src, onOpen, onLoaded }: { src: string; onOpen?: () => void; onLoaded?: () => void }) {
+const MessageImage = memo(function MessageImage({ src, onOpen, onLoaded }: { src: string; onOpen?: () => void; onLoaded?: () => void }) {
   const [loadedImage, setLoadedImage] = useState<{ src: string; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -342,10 +342,77 @@ function MessageImage({ src, onOpen, onLoaded }: { src: string; onOpen?: () => v
       </span>
     </span>;
   }
+
   return <button type="button" className="message-image-button" onClick={onOpen} aria-label="Открыть фото на весь экран">
     <img className="message-image" src={loadedImage.url} alt="Фото в сообщении" onError={() => setFailed(true)} />
   </button>;
-}
+});
+
+const MessageRow = memo(function MessageRow({
+  message,
+  mine,
+  leaving,
+  reactionPending,
+  onOpenMenu,
+  onReply,
+  onReact,
+  onOpenViewer,
+  onImageLoaded,
+}: {
+  message: DirectMessage;
+  mine: boolean;
+  leaving: boolean;
+  reactionPending: boolean;
+  onOpenMenu: (messageId: string, clientX: number, clientY: number) => void;
+  onReply: (messageId: string) => void;
+  onReact: (message: DirectMessage, emoji: string) => void;
+  onOpenViewer: (sources: string[], initialIndex: number) => void;
+  onImageLoaded: () => void;
+}) {
+  const images = messageImageUrls(message);
+  return <div
+    className={`message-row ${mine ? 'mine' : ''} ${message.id.startsWith('temp-') ? 'message-row--entering' : ''} ${leaving ? 'message-row--leaving' : ''}`}
+    aria-busy={message.id.startsWith('temp-') || undefined}
+    id={`message-${message.id}`}
+    data-testid={`message-${message.id}`}
+    onClick={event => {
+      if (event.target === event.currentTarget) onOpenMenu(message.id, event.clientX, event.clientY);
+    }}
+    onContextMenu={event => { event.preventDefault(); onOpenMenu(message.id, event.clientX, event.clientY); }}
+  >
+    <div className="message-bubble">
+      {message.forwardedFrom && <span className="message-forwarded-label">Переслано от {message.forwardedFrom}</span>}
+      {message.replyTo && <button
+        type="button"
+        className="message-reply-preview"
+        onClick={() => onReply(message.replyTo!.id)}
+        aria-label={`Перейти к ответу: ${message.replyTo.authorName}`}
+      ><b>{message.replyTo.authorName}</b><span>{message.replyTo.content || 'Сообщение'}</span></button>}
+      {images.length > 0 && <div className={`message-image-gallery message-image-gallery--${Math.min(images.length, 4)}`}>
+        {images.map((src, index) => <MessageImage
+          key={src}
+          src={src}
+          onOpen={() => onOpenViewer(images, index)}
+          onLoaded={onImageLoaded}
+        />)}
+        {images.length > 4 && <span className="message-image-gallery-count">+{images.length - 4}</span>}
+      </div>}
+      {message.content && <p>{message.content}</p>}
+      <time>{clock(message.createdAt)} {mine && <Check size={12}/>}</time>
+      {Boolean(message.reactions?.length) && <div className="message-reactions">
+        {message.reactions?.map(reaction => <button
+          type="button"
+          key={reaction.emoji}
+          className={reaction.reactedByMe ? 'is-reacted' : ''}
+          disabled={reactionPending}
+          aria-pressed={reaction.reactedByMe}
+          aria-label={`${reaction.emoji}, ${reaction.count} реакций`}
+          onClick={() => onReact(message, reaction.emoji)}
+        >{reaction.emoji}<span key={reaction.count}>{reaction.count}</span></button>)}
+      </div>}
+    </div>
+  </div>;
+});
 
 function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; initialIndex: number; onClose: () => void }) {
   const [index, setIndex] = useState(initialIndex);
@@ -671,6 +738,9 @@ function ChatWorkspace() {
   const queryClient = useQueryClient();
   const [path, setPath] = useLocation();
   const [search, setSearch] = useState('');
+  const [searchHidden, setSearchHidden] = useState(false);
+  const conversationListRef = useRef<HTMLDivElement>(null);
+  const conversationScrollRef = useRef({ top: 0, frame: null as number | null });
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showConversationDetails, setShowConversationDetails] = useState(false);
   const chatMenuRef = useDismissOnOutside<HTMLDivElement>(showChatMenu, () => setShowChatMenu(false));
@@ -752,10 +822,21 @@ function ChatWorkspace() {
     setMessageMenuId(null);
     setForwardTarget(null);
     setViewerImages(null);
+    setSearchHidden(false);
     hasInitialMessageScrollRef.current = false;
     shouldStickToBottomRef.current = true;
     previousMessageCountRef.current = 0;
   }, [id]);
+  useEffect(() => {
+    if (search) setSearchHidden(false);
+  }, [search]);
+  useEffect(() => () => {
+    if (conversationScrollRef.current.frame !== null) cancelAnimationFrame(conversationScrollRef.current.frame);
+  }, []);
+
+  const handleOpenViewer = useCallback((sources: string[], initialIndex: number) => {
+    setViewerImages({ sources, initialIndex });
+  }, []);
   function queueTypingStatus(conversationId: string, isTyping: boolean) {
     const request = typingRequestsRef.current
       .catch(() => undefined)
@@ -818,6 +899,30 @@ function ChatWorkspace() {
       scrollMessagesToBottom('auto');
     }
   }, [scrollMessagesToBottom]);
+
+  const handleOpenMessageMenu = useCallback((messageId: string, clientX: number, clientY: number) => {
+    if (ignoreNextMessageRowClickRef.current) {
+      ignoreNextMessageRowClickRef.current = false;
+      return;
+    }
+    openMessageMenu(messageId, clientX, clientY);
+  }, []);
+
+  const handleConversationScroll = useCallback(() => {
+    const element = conversationListRef.current;
+    if (!element || search) return;
+    if (conversationScrollRef.current.frame !== null) cancelAnimationFrame(conversationScrollRef.current.frame);
+    conversationScrollRef.current.frame = requestAnimationFrame(() => {
+      conversationScrollRef.current.frame = null;
+      const previousTop = conversationScrollRef.current.top;
+      const currentTop = element.scrollTop;
+      const delta = currentTop - previousTop;
+      if (currentTop <= 24) setSearchHidden(false);
+      else if (delta > 7) setSearchHidden(true);
+      else if (delta < -7) setSearchHidden(false);
+      conversationScrollRef.current.top = currentTop;
+    });
+  }, [search]);
 
   useLayoutEffect(() => {
     if (!id || messagesQuery.isLoading || !messagesQuery.data) return;
@@ -951,7 +1056,7 @@ function ChatWorkspace() {
     document.addEventListener('keydown', handleForwardDialogKeys);
     return () => document.removeEventListener('keydown', handleForwardDialogKeys);
   }, [forwardTarget, forwardingToId]);
-  function scrollToMessage(messageId: string) {
+  const scrollToMessage = useCallback((messageId: string) => {
     const messageArea = messageAreaRef.current;
     const messageElement = document.getElementById(`message-${messageId}`);
     if (!messageArea || !messageElement) return;
@@ -962,7 +1067,7 @@ function ChatWorkspace() {
       top: messageTop - (messageArea.clientHeight - messageRect.height) / 2,
       behavior: 'smooth',
     });
-  }
+  }, []);
   useEffect(() => {
     if (!messageMenuId) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -1015,7 +1120,7 @@ function ChatWorkspace() {
       setMessageMenuPosition({ left, top });
     }
   }, [messageMenuId, showAllReactions]);
-  function openMessageMenu(messageId: string, clientX: number, clientY: number) {
+  const openMessageMenu = useCallback((messageId: string, clientX: number, clientY: number) => {
     const panelWidth = Math.min(300, window.innerWidth - 24);
     const left = Math.max(12, Math.min(clientX - panelWidth / 2, window.innerWidth - panelWidth - 12));
     const top = Math.max(12, Math.min(clientY - 180, window.innerHeight - 300));
@@ -1023,12 +1128,12 @@ function ChatWorkspace() {
     setMessageMenuPosition({ left, top: Math.max(12, top) });
     setMessageMenuId(messageId);
     setShowAllReactions(false);
-  }
+  }, []);
   function closeMessageMenu() {
     setMessageMenuId(null);
     setShowAllReactions(false);
   }
-  async function reactToMessage(message: DirectMessage, emoji: string) {
+  const reactToMessage = useCallback(async (message: DirectMessage, emoji: string) => {
     closeMessageMenu();
     try {
       await toggleReaction.mutateAsync({
@@ -1040,7 +1145,10 @@ function ChatWorkspace() {
       setError(userError(cause, 'Не удалось добавить реакцию.'));
       setErrorCanRetrySend(false);
     }
-  }
+  }, [toggleReaction]);
+  const handleReactToMessage = useCallback((target: DirectMessage, emoji: string) => {
+    void reactToMessage(target, emoji);
+  }, [reactToMessage]);
   async function pinMessage(message: DirectMessage) {
     closeMessageMenu();
     try {
@@ -1134,7 +1242,10 @@ function ChatWorkspace() {
             <button
               className="chat-menu-button"
               type="button"
-              onClick={() => document.querySelector<HTMLInputElement>('[data-testid="input-chat-search"]')?.focus()}
+              onClick={() => {
+                setSearchHidden(false);
+                requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-testid="input-chat-search"]')?.focus());
+              }}
               aria-label="Поиск чатов"
               title="Поиск чатов"
               data-testid="button-chat-search"
@@ -1165,13 +1276,15 @@ function ChatWorkspace() {
             </div>}
           </div>
         </header>
-        <div className="search-control chat-search glass-surface">
-          <Search size={17} aria-hidden="true" />
-          <input aria-label="Поиск чатов и пользователей" value={search} onChange={e => { setSearch(e.target.value); setStartError(''); }} placeholder="Поиск чатов" data-testid="input-chat-search" />
-          {search && <button onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={16} /></button>}
+        <div className={`chat-search-shell${searchHidden ? ' chat-search-shell--hidden' : ''}`}>
+          <div className="search-control chat-search glass-surface">
+            <Search size={17} aria-hidden="true" />
+            <input aria-label="Поиск чатов и пользователей" value={search} onChange={e => { setSearch(e.target.value); setStartError(''); }} placeholder="Поиск чатов" data-testid="input-chat-search" />
+            {search && <button onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={16} /></button>}
+          </div>
         </div>
       </div>
-      <div className="conversation-list">
+      <div className="conversation-list" ref={conversationListRef} onScroll={handleConversationScroll}>
         {chatsState.isLoading ? <div className="list-skeleton">{[1,2,3,4].map(i => <div className="skeleton-chat" key={i}><i/><span/><b/></div>)}</div> : chatsState.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Проверьте подключение и попробуйте снова." action="Повторить" onAction={chatsState.refetch} /> : <>
           {startError && !newChat && <StateBlock title="Не удалось начать переписку" detail={startError} />}
           {filtered.map((chat: Conversation) => {
@@ -1271,56 +1384,18 @@ function ChatWorkspace() {
              shouldStickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
            }}
          >
-          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread">{messages.map((message: DirectMessage) => {
-            const mine = message.authorId === user?.id;
-            return <div
-              className={`message-row ${mine ? 'mine' : ''} ${message.id.startsWith('temp-') ? 'message-row--entering' : ''} ${leavingMessageIds.has(message.id) ? 'message-row--leaving' : ''}`}
-              aria-busy={message.id.startsWith('temp-') || undefined}
-              key={message.id}
-              id={`message-${message.id}`}
-              data-testid={`message-${message.id}`}
-              onClick={event => {
-                if (ignoreNextMessageRowClickRef.current) {
-                  ignoreNextMessageRowClickRef.current = false;
-                  return;
-                }
-                if (event.target === event.currentTarget) openMessageMenu(message.id, event.clientX, event.clientY);
-              }}
-              onContextMenu={event => { event.preventDefault(); openMessageMenu(message.id, event.clientX, event.clientY); }}
-            >
-              <div className="message-bubble">
-                {message.forwardedFrom && <span className="message-forwarded-label">Переслано от {message.forwardedFrom}</span>}
-                {message.replyTo && <button
-                  type="button"
-                  className="message-reply-preview"
-                  onClick={() => message.replyTo && scrollToMessage(message.replyTo.id)}
-                  aria-label={`Перейти к ответу: ${message.replyTo.authorName}`}
-                ><b>{message.replyTo.authorName}</b><span>{message.replyTo.content || 'Сообщение'}</span></button>}
-                {messageImageUrls(message).length > 0 && <div className={`message-image-gallery message-image-gallery--${Math.min(messageImageUrls(message).length, 4)}`}>
-                  {messageImageUrls(message).map((src, index) => <MessageImage
-                    key={src}
-                    src={src}
-                    onOpen={() => setViewerImages({ sources: messageImageUrls(message), initialIndex: index })}
-                    onLoaded={handleMessageImageLoaded}
-                  />)}
-                  {messageImageUrls(message).length > 4 && <span className="message-image-gallery-count">+{messageImageUrls(message).length - 4}</span>}
-                </div>}
-                {message.content && <p>{message.content}</p>}
-                <time>{clock(message.createdAt)} {mine && <Check size={12}/>}</time>
-                {Boolean(message.reactions?.length) && <div className="message-reactions">
-                  {message.reactions?.map(reaction => <button
-                    type="button"
-                    key={reaction.emoji}
-                    className={reaction.reactedByMe ? 'is-reacted' : ''}
-                    disabled={toggleReaction.isPending}
-                    aria-pressed={reaction.reactedByMe}
-                    aria-label={`${reaction.emoji}, ${reaction.count} реакций`}
-                    onClick={() => void reactToMessage(message, reaction.emoji)}
-                  >{reaction.emoji}<span key={reaction.count}>{reaction.count}</span></button>)}
-                </div>}
-              </div>
-            </div>;
-          })}</div>}
+          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread">{messages.map((message: DirectMessage) => <MessageRow
+            key={message.id}
+            message={message}
+            mine={message.authorId === user?.id}
+            leaving={leavingMessageIds.has(message.id)}
+            reactionPending={toggleReaction.isPending}
+            onOpenMenu={handleOpenMessageMenu}
+            onReply={scrollToMessage}
+            onReact={handleReactToMessage}
+            onOpenViewer={handleOpenViewer}
+            onImageLoaded={handleMessageImageLoaded}
+          />)}</div>}
         </div>
          <form className={`composer ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
            {replyTarget && <div className="composer-reply-preview">
