@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Route, Switch, Router as WouterRouter, Link, useLocation, useParams } from 'wouter';
@@ -292,21 +292,21 @@ function Avatar({ profile, size = 'md' }: { profile?: Pick<Profile, 'id' | 'disp
   </div>;
 }
 
-function MessageImage({ src, onOpen }: { src: string; onOpen?: () => void }) {
-  const [objectUrl, setObjectUrl] = useState('');
+function MessageImage({ src, onOpen, onLoaded }: { src: string; onOpen?: () => void; onLoaded?: () => void }) {
+  const [loadedImage, setLoadedImage] = useState<{ src: string; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     let localUrl = '';
-    setObjectUrl('');
+    setLoadedImage(null);
     setFailed(false);
     setProgress(null);
     apiBlobRequest(src, controller.signal, setProgress).then(blob => {
       if (controller.signal.aborted) return;
       localUrl = URL.createObjectURL(blob);
-      setObjectUrl(localUrl);
+      setLoadedImage({ src, url: localUrl });
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
@@ -316,8 +316,12 @@ function MessageImage({ src, onOpen }: { src: string; onOpen?: () => void }) {
     };
   }, [src]);
 
+  useLayoutEffect(() => {
+    if (loadedImage?.src === src) onLoaded?.();
+  }, [loadedImage, onLoaded, src]);
+
   if (failed) return <span className="message-image-error">Не удалось загрузить фото</span>;
-  if (!objectUrl) {
+  if (loadedImage?.src !== src) {
     const circumference = 2 * Math.PI * 17;
     const percent = progress === null ? null : Math.round(progress * 100);
     return <span className="message-image-loading" role="status" aria-label={percent === null ? 'Загрузка фото' : `Загрузка фото: ${percent}%`}>
@@ -339,25 +343,25 @@ function MessageImage({ src, onOpen }: { src: string; onOpen?: () => void }) {
     </span>;
   }
   return <button type="button" className="message-image-button" onClick={onOpen} aria-label="Открыть фото на весь экран">
-    <img className="message-image" src={objectUrl} alt="Фото в сообщении" onError={() => setFailed(true)} />
+    <img className="message-image" src={loadedImage.url} alt="Фото в сообщении" onError={() => setFailed(true)} />
   </button>;
 }
 
 function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; initialIndex: number; onClose: () => void }) {
   const [index, setIndex] = useState(initialIndex);
-  const [objectUrl, setObjectUrl] = useState('');
+  const [loadedImage, setLoadedImage] = useState<{ src: string; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const source = sources[index];
 
   useEffect(() => {
     const controller = new AbortController();
     let localUrl = '';
-    setObjectUrl('');
+    setLoadedImage(null);
     setFailed(false);
     apiBlobRequest(source, controller.signal).then(blob => {
       if (controller.signal.aborted) return;
       localUrl = URL.createObjectURL(blob);
-      setObjectUrl(localUrl);
+      setLoadedImage({ src: source, url: localUrl });
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
@@ -383,8 +387,8 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
     }}>
       <button type="button" className="message-image-viewer-close" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
       {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--previous" onClick={() => setIndex(current => (current - 1 + sources.length) % sources.length)} aria-label="Предыдущее фото"><ArrowLeft size={24}/></button>}
-      {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : objectUrl
-        ? <img src={objectUrl} alt={`Фото ${index + 1} из ${sources.length}`} />
+      {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : loadedImage?.src === source
+        ? <img src={loadedImage.url} alt={`Фото ${index + 1} из ${sources.length}`} />
         : <LoaderCircle className="spin" size={28}/>}
       {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--next" onClick={() => setIndex(current => (current + 1) % sources.length)} aria-label="Следующее фото"><ArrowRight size={24}/></button>}
       {sources.length > 1 && <span className="message-image-viewer-count">{index + 1} / {sources.length}</span>}
@@ -714,6 +718,10 @@ function ChatWorkspace() {
   const setUnreadChatsCount = useContext(UnreadChatsCountContext);
   const { markRead, unreadCountFor } = useChatReadState(user?.id || '');
   const messageAreaRef = useRef<HTMLDivElement>(null);
+  const hasInitialMessageScrollRef = useRef(false);
+  const shouldStickToBottomRef = useRef(true);
+  const previousMessageCountRef = useRef(0);
+  const scrollFrameRef = useRef<number | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -744,6 +752,9 @@ function ChatWorkspace() {
     setMessageMenuId(null);
     setForwardTarget(null);
     setViewerImages(null);
+    hasInitialMessageScrollRef.current = false;
+    shouldStickToBottomRef.current = true;
+    previousMessageCountRef.current = 0;
   }, [id]);
   function queueTypingStatus(conversationId: string, isTyping: boolean) {
     const request = typingRequestsRef.current
@@ -793,11 +804,36 @@ function ChatWorkspace() {
   useEffect(() => {
     return () => pendingImagesRef.current.forEach(image => URL.revokeObjectURL(image.preview));
   }, []);
-  useLayoutEffect(() => {
+  const scrollMessagesToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const messageArea = messageAreaRef.current;
-    if (!id || !messageArea || messagesQuery.isLoading || !messagesQuery.data) return;
-    messageArea.scrollTop = messageArea.scrollHeight;
-  }, [id, messagesQuery.data?.length, messagesQuery.isLoading]);
+    if (!messageArea) return;
+    if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = null;
+      messageArea.scrollTo({ top: messageArea.scrollHeight, behavior });
+    });
+  }, []);
+  const handleMessageImageLoaded = useCallback(() => {
+    if (hasInitialMessageScrollRef.current && shouldStickToBottomRef.current) {
+      scrollMessagesToBottom('auto');
+    }
+  }, [scrollMessagesToBottom]);
+
+  useLayoutEffect(() => {
+    if (!id || messagesQuery.isLoading || !messagesQuery.data) return;
+    const messageCount = messagesQuery.data.length;
+    const firstRender = !hasInitialMessageScrollRef.current;
+    const hasNewMessages = messageCount > previousMessageCountRef.current;
+    previousMessageCountRef.current = messageCount;
+    if (firstRender || hasNewMessages && shouldStickToBottomRef.current) {
+      scrollMessagesToBottom(firstRender ? 'auto' : 'smooth');
+      hasInitialMessageScrollRef.current = true;
+    }
+  }, [id, messagesQuery.data, messagesQuery.isLoading, scrollMessagesToBottom]);
+
+  useEffect(() => () => {
+    if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
+  }, []);
   useEffect(() => { setUnreadChatsCount(unreadChatsCount); }, [setUnreadChatsCount, unreadChatsCount]);
   useEffect(() => {
     if (id && current?.lastMessage) markRead(id);
@@ -1226,7 +1262,15 @@ function ChatWorkspace() {
            <Pin size={16}/>
            <span><b>Закреплённое сообщение</b><small>{pinnedMessage.content || (messageImageUrls(pinnedMessage).length ? 'Фото' : 'Сообщение')}</small></span>
          </button>}
-         <div className="message-area" ref={messageAreaRef}>
+         <div
+           className={`message-area${messagesQuery.isLoading ? ' message-area--loading' : ''}`}
+           ref={messageAreaRef}
+           onScroll={() => {
+             const element = messageAreaRef.current;
+             if (!element) return;
+             shouldStickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
+           }}
+         >
           {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread">{messages.map((message: DirectMessage) => {
             const mine = message.authorId === user?.id;
             return <div
@@ -1257,6 +1301,7 @@ function ChatWorkspace() {
                     key={src}
                     src={src}
                     onOpen={() => setViewerImages({ sources: messageImageUrls(message), initialIndex: index })}
+                    onLoaded={handleMessageImageLoaded}
                   />)}
                   {messageImageUrls(message).length > 4 && <span className="message-image-gallery-count">+{messageImageUrls(message).length - 4}</span>}
                 </div>}
