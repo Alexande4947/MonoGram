@@ -968,19 +968,10 @@ function ChatWorkspace() {
         setSearchHidden(false);
         return;
       }
-      if (Math.abs(delta) < 1) return;
-
-      const nextDirection = delta > 0 ? 1 : -1;
-      if (conversationScrollRef.current.direction !== nextDirection) {
-        conversationScrollRef.current.direction = nextDirection;
-        conversationScrollRef.current.accumulatedDelta = 0;
-      }
-      conversationScrollRef.current.accumulatedDelta += delta;
-
-      if (conversationScrollRef.current.accumulatedDelta >= 12) {
+      if (delta > 0) {
         setSearchHidden(true);
         conversationScrollRef.current.accumulatedDelta = 0;
-      } else if (conversationScrollRef.current.accumulatedDelta <= -12) {
+      } else if (delta < 0) {
         setSearchHidden(false);
         conversationScrollRef.current.accumulatedDelta = 0;
       }
