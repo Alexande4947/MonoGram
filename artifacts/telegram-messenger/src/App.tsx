@@ -343,7 +343,15 @@ const MessageImage = memo(function MessageImage({ src, onOpen, onLoaded }: { src
     </span>;
   }
 
-  return <button type="button" className="message-image-button" onClick={onOpen} aria-label="Открыть фото на весь экран">
+  return <button
+    type="button"
+    className="message-image-button"
+    onClick={event => {
+      event.stopPropagation();
+      onOpen?.();
+    }}
+    aria-label="Открыть фото на весь экран"
+  >
     <img className="message-image" src={loadedImage.url} alt="Фото в сообщении" onError={() => setFailed(true)} />
   </button>;
 });
@@ -419,6 +427,7 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
   const [loadedImage, setLoadedImage] = useState<{ src: string; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const source = sources[index];
+  const gestureStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -449,16 +458,40 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
   }, [onClose, sources.length]);
 
   return createPortal(
-    <div className="message-image-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фото" onPointerDown={event => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      className="message-image-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Просмотр фото"
+      onPointerDown={event => {
+        gestureStartRef.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={event => {
+        const start = gestureStartRef.current;
+        gestureStartRef.current = null;
+        if (!start) return;
+        const deltaX = event.clientX - start.x;
+        const deltaY = event.clientY - start.y;
+        if (Math.abs(deltaX) > 54 && Math.abs(deltaX) > Math.abs(deltaY) && sources.length > 1) {
+          setIndex(current => deltaX > 0
+            ? (current - 1 + sources.length) % sources.length
+            : (current + 1) % sources.length);
+          return;
+        }
+        if (Math.abs(deltaY) > 72 && Math.abs(deltaY) > Math.abs(deltaX)) {
+          onClose();
+          return;
+        }
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onPointerCancel={() => { gestureStartRef.current = null; }}
+    >
       <button type="button" className="message-image-viewer-close" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
       {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--previous" onClick={() => setIndex(current => (current - 1 + sources.length) % sources.length)} aria-label="Предыдущее фото"><ArrowLeft size={24}/></button>}
       {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : loadedImage?.src === source
         ? <img src={loadedImage.url} alt={`Фото ${index + 1} из ${sources.length}`} />
         : <LoaderCircle className="spin" size={28}/>}
       {sources.length > 1 && <button type="button" className="message-image-viewer-nav message-image-viewer-nav--next" onClick={() => setIndex(current => (current + 1) % sources.length)} aria-label="Следующее фото"><ArrowRight size={24}/></button>}
-      {sources.length > 1 && <span className="message-image-viewer-count">{index + 1} / {sources.length}</span>}
     </div>,
     document.body,
   );
@@ -740,7 +773,12 @@ function ChatWorkspace() {
   const [search, setSearch] = useState('');
   const [searchHidden, setSearchHidden] = useState(false);
   const conversationListRef = useRef<HTMLDivElement>(null);
-  const conversationScrollRef = useRef({ top: 0, frame: null as number | null });
+  const conversationScrollRef = useRef({
+    top: 0,
+    accumulatedDelta: 0,
+    direction: 0,
+    frame: null as number | null,
+  });
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showConversationDetails, setShowConversationDetails] = useState(false);
   const chatMenuRef = useDismissOnOutside<HTMLDivElement>(showChatMenu, () => setShowChatMenu(false));
@@ -788,6 +826,7 @@ function ChatWorkspace() {
   const setUnreadChatsCount = useContext(UnreadChatsCountContext);
   const { markRead, unreadCountFor } = useChatReadState(user?.id || '');
   const messageAreaRef = useRef<HTMLDivElement>(null);
+  const messageThreadRef = useRef<HTMLDivElement>(null);
   const hasInitialMessageScrollRef = useRef(false);
   const shouldStickToBottomRef = useRef(true);
   const previousMessageCountRef = useRef(0);
@@ -812,6 +851,9 @@ function ChatWorkspace() {
       .includes(normalizedChatSearch)
   )), [chats, normalizedChatSearch]);
   const unreadChatsCount = chats.filter(chat => unreadCountFor(chat) > 0).length;
+  const messages = messagesQuery.data || [];
+  const selectedMenuMessage = messages.find(message => message.id === messageMenuId);
+  const pinnedMessage = [...messages].reverse().find(message => message.isPinned);
   useEffect(() => {
     setDraft('');
     setError('');
@@ -829,6 +871,9 @@ function ChatWorkspace() {
   }, [id]);
   useEffect(() => {
     if (search) setSearchHidden(false);
+    conversationScrollRef.current.top = conversationListRef.current?.scrollTop ?? 0;
+    conversationScrollRef.current.accumulatedDelta = 0;
+    conversationScrollRef.current.direction = 0;
   }, [search]);
   useEffect(() => () => {
     if (conversationScrollRef.current.frame !== null) cancelAnimationFrame(conversationScrollRef.current.frame);
@@ -891,7 +936,8 @@ function ChatWorkspace() {
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
     scrollFrameRef.current = requestAnimationFrame(() => {
       scrollFrameRef.current = null;
-      messageArea.scrollTo({ top: messageArea.scrollHeight, behavior });
+      if (behavior === 'auto') messageArea.scrollTop = messageArea.scrollHeight;
+      else messageArea.scrollTo({ top: messageArea.scrollHeight, behavior });
     });
   }, []);
   const handleMessageImageLoaded = useCallback(() => {
@@ -917,10 +963,29 @@ function ChatWorkspace() {
       const previousTop = conversationScrollRef.current.top;
       const currentTop = element.scrollTop;
       const delta = currentTop - previousTop;
-      if (currentTop <= 24) setSearchHidden(false);
-      else if (delta > 7) setSearchHidden(true);
-      else if (delta < -7) setSearchHidden(false);
       conversationScrollRef.current.top = currentTop;
+      if (currentTop <= 8) {
+        conversationScrollRef.current.accumulatedDelta = 0;
+        conversationScrollRef.current.direction = 0;
+        setSearchHidden(false);
+        return;
+      }
+      if (Math.abs(delta) < 1) return;
+
+      const nextDirection = delta > 0 ? 1 : -1;
+      if (conversationScrollRef.current.direction !== nextDirection) {
+        conversationScrollRef.current.direction = nextDirection;
+        conversationScrollRef.current.accumulatedDelta = 0;
+      }
+      conversationScrollRef.current.accumulatedDelta += delta;
+
+      if (conversationScrollRef.current.accumulatedDelta >= 28) {
+        setSearchHidden(true);
+        conversationScrollRef.current.accumulatedDelta = 0;
+      } else if (conversationScrollRef.current.accumulatedDelta <= -28) {
+        setSearchHidden(false);
+        conversationScrollRef.current.accumulatedDelta = 0;
+      }
     });
   }, [search]);
 
@@ -931,10 +996,31 @@ function ChatWorkspace() {
     const hasNewMessages = messageCount > previousMessageCountRef.current;
     previousMessageCountRef.current = messageCount;
     if (firstRender || hasNewMessages && shouldStickToBottomRef.current) {
+      const messageArea = messageAreaRef.current;
+      if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
       scrollMessagesToBottom(firstRender ? 'auto' : 'smooth');
       hasInitialMessageScrollRef.current = true;
     }
   }, [id, messagesQuery.data, messagesQuery.isLoading, scrollMessagesToBottom]);
+
+  useLayoutEffect(() => {
+    if (!id || messagesQuery.isLoading || !messagesQuery.data) return;
+    const messageArea = messageAreaRef.current;
+    const messageThread = messageThreadRef.current;
+    if (!messageArea || !messageThread) return;
+
+    const keepAtBottom = !hasInitialMessageScrollRef.current || shouldStickToBottomRef.current;
+    if (!keepAtBottom) return;
+
+    messageArea.scrollTop = messageArea.scrollHeight;
+    const observer = new ResizeObserver(() => {
+      if (!hasInitialMessageScrollRef.current || shouldStickToBottomRef.current) {
+        messageArea.scrollTop = messageArea.scrollHeight;
+      }
+    });
+    observer.observe(messageThread);
+    return () => observer.disconnect();
+  }, [id, messagesQuery.isLoading, messages.length, pinnedMessage?.id]);
 
   useEffect(() => () => {
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
@@ -1016,9 +1102,6 @@ function ChatWorkspace() {
     try { const conversationId = await startConversation.mutateAsync(value.trim().replace(/^@/, '')); setNewChat(false); setUsername(''); setSearch(''); setPath(`/chat/${encodeURIComponent(conversationId)}`); }
     catch (e) { setStartError(userError(e, 'Не удалось начать переписку.')); }
   }
-  const messages = messagesQuery.data || [];
-  const selectedMenuMessage = messages.find(message => message.id === messageMenuId);
-  const pinnedMessage = [...messages].reverse().find(message => message.isPinned);
   const forwardChats = chats.filter(chat => (
     chat.id !== id
     && `${chat.person.displayName} ${chat.person.username || ''} ${chat.person.publicId}`
@@ -1384,7 +1467,7 @@ function ChatWorkspace() {
              shouldStickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
            }}
          >
-          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread">{messages.map((message: DirectMessage) => <MessageRow
+          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread" ref={messageThreadRef}>{messages.map((message: DirectMessage) => <MessageRow
             key={message.id}
             message={message}
             mine={message.authorId === user?.id}
