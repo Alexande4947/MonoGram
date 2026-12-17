@@ -358,10 +358,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap;
 }
 .chat-header-actions { position: relative; z-index: 30; display: flex; gap: 10px; }
-.chat-search-shell { height: 42px; flex: 0 0 42px; transition: margin .24s cubic-bezier(.2,.8,.25,1); }
-.chat-search-shell--hidden { margin-top: -42px; pointer-events: none; }
-.chat-search-shell > .search-control { transition: opacity .22s ease, transform .24s cubic-bezier(.2,.8,.25,1); }
-.chat-search-shell--hidden > .search-control { opacity: 0; transform: translateY(-46px); }
+.chat-search-shell { height: 42px; flex: 0 0 42px; overflow: hidden; contain: layout paint; will-change: opacity, transform, margin; transition: opacity .22s ease, transform .24s cubic-bezier(.2,.8,.25,1), margin .24s cubic-bezier(.2,.8,.25,1); }
+.chat-search-shell--hidden { margin-top: -42px; opacity: 0; transform: translateY(-46px); pointer-events: none; }
+.chat-search-shell > .search-control { transform: translateZ(0); }
 .chat-search-shell .search-control {
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   backdrop-filter: blur(24px) saturate(185%);
@@ -455,6 +454,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   height: 56px; margin: 0; padding: 0 6px; gap: 8px;
   display: flex; align-items: center; border-radius: 28px;
   isolation: isolate;
+  transform: translateZ(0);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .015) 70%),
     var(--glass);
@@ -2411,116 +2411,4 @@ html, body { background-color: var(--bg-edge); color: var(--text); }
   border: 1px solid rgba(255, 255, 255, .5);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-}
-
-:is(
-  .glass, .glass-surface, .glass-card,
-  .chat-sidebar-head, .chat-topbar, .mono-screen-header, .page-header,
-  .search-control, .username-input, .composer,
-  .chat-menu-button, .round-action, .quiet-icon, .mobile-back, .tg-account-back, .tg-account-save,
-  .mono-screen-header-actions > button, .mono-settings-detail-header > button,
-  .chat-compose-fab, .send-circle, .composer-attach, .outline-button,
-  .mono-tabbar, .conversation-row,
-  .mono-settings-search, .mono-contact-search,
-  .mono-settings-list, .mono-settings-panel, .mono-device-card, .mono-settings-feature-screen,
-  .mono-settings-brand-row, .mono-settings-confirm, .mono-settings-choice, .mono-settings-color-choice,
-  .mono-auth__card, .mono-auth__back, .mono-auth__control, .mono-auth__demo-code, .mono-auth__otp-slot,
-  .tg-account-header, .tg-account-name-card, .tg-account-username-card, .tg-account-bio-card,
-  .chat-header-menu, .mono-screen-menu, .conversation-details,
-  .message-forward-sheet, .message-forward-search, .message-forward-chat, .message-forward-close,
-  .dialog, .empty-panel, .channel-card, .channel-hero, .publish-box, .post-card,
-  .balance-card, .ledger-list, .gift-shop__header, .gift-shop__balance, .gift-shop__intro,
-  .gift-shop__header button, .gift-shop__card, .gift-shop__brands, .gift-shop__brands button,
-  .gift-shop__categories, .gift-shop__categories button, .gift-shop__empty,
-  .mono-settings-camera,
-  .message-pinned-bar, .message-action-panel, .message-delete-confirm
-) {
-  background: rgba(255, 255, 255, 0.12) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-  backdrop-filter: blur(20px) saturate(160%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 20px rgba(0, 0, 0, 0.08) !important;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-@media (prefers-color-scheme: light) {
-  :is(
-    .glass, .glass-surface, .glass-card,
-    .chat-sidebar-head, .chat-topbar, .mono-screen-header, .page-header,
-    .search-control, .username-input, .composer,
-    .chat-menu-button, .round-action, .quiet-icon, .mobile-back, .tg-account-back, .tg-account-save,
-    .mono-screen-header-actions > button, .mono-settings-detail-header > button,
-    .chat-compose-fab, .send-circle, .composer-attach, .outline-button,
-    .mono-tabbar, .conversation-row,
-    .mono-settings-search, .mono-contact-search,
-    .mono-settings-list, .mono-settings-panel, .mono-device-card, .mono-settings-feature-screen,
-    .mono-settings-brand-row, .mono-settings-confirm, .mono-settings-choice, .mono-settings-color-choice,
-    .mono-auth__card, .mono-auth__back, .mono-auth__control, .mono-auth__demo-code, .mono-auth__otp-slot,
-    .tg-account-header, .tg-account-name-card, .tg-account-username-card, .tg-account-bio-card,
-    .chat-header-menu, .mono-screen-menu, .conversation-details,
-    .message-forward-sheet, .message-forward-search, .message-forward-chat, .message-forward-close,
-    .dialog, .empty-panel, .channel-card, .channel-hero, .publish-box, .post-card,
-    .balance-card, .ledger-list, .gift-shop__header, .gift-shop__balance, .gift-shop__intro,
-    .gift-shop__header button, .gift-shop__card, .gift-shop__brands, .gift-shop__brands button,
-    .gift-shop__categories, .gift-shop__categories button, .gift-shop__empty,
-    .mono-settings-camera,
-    .message-pinned-bar, .message-action-panel, .message-delete-confirm
-  ) {
-    background: rgba(255, 255, 255, 0.45) !important;
-    border-color: rgba(255, 255, 255, 0.5) !important;
-  }
-}
-
-:is(
-  .glass, .glass-surface, .glass-card,
-  .chat-sidebar-head, .chat-topbar, .mono-screen-header, .page-header,
-  .search-control, .username-input, .composer,
-  .chat-menu-button, .round-action, .quiet-icon, .mobile-back, .tg-account-back, .tg-account-save,
-  .mono-screen-header-actions > button, .mono-settings-detail-header > button,
-  .chat-compose-fab, .send-circle, .composer-attach, .outline-button,
-  .mono-tabbar, .mono-tab, .conversation-row,
-  .mono-settings-list, .mono-settings-panel, .mono-device-card, .mono-settings-feature-screen,
-  .mono-settings-row, .mono-settings-brand-row, .mono-settings-confirm, .mono-settings-choice, .mono-settings-color-choice,
-  .mono-auth__back,
-  .tg-account-header, .tg-account-name-card, .tg-account-username-card, .tg-account-bio-card,
-  .chat-header-menu, .mono-screen-menu, .conversation-details,
-  .message-forward-sheet, .message-forward-search, .message-forward-chat, .message-forward-close,
-  .dialog, .empty-panel, .channel-card, .channel-hero, .publish-box, .post-card,
-  .balance-card, .ledger-list, .gift-shop__header, .gift-shop__balance, .gift-shop__intro,
-  .gift-shop__header button, .gift-shop__card, .gift-shop__brands, .gift-shop__brands button,
-  .gift-shop__categories, .gift-shop__categories button, .gift-shop__empty,
-  .mono-settings-camera,
-  .message-pinned-bar, .message-action-panel, .message-delete-confirm
-):active {
-  background: rgba(255, 255, 255, 0.2) !important;
-  transform: none !important;
-}
-
-.mono-tabbar {
-  transition:
-    background 0.2s ease,
-    transform 0.4s cubic-bezier(.3, .9, .3, 1),
-    opacity 0.25s;
-}
-.mono-tab {
-  transition: background 0.2s ease, color 0.25s, transform 0.15s;
-}
-.channel-card {
-  transition: background 0.2s ease, transform 0.2s, border-color 0.2s;
-}
-.send-circle {
-  transition: background 0.2s ease, transform 0.15s, opacity 0.2s;
-}
-.outline-button {
-  transition: transform 0.2s ease, filter 0.15s, background 0.2s, box-shadow 0.2s;
-}
-
-:is(.chat-compose-fab, .send-circle, .tg-account-save, .mono-settings-camera) {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--blue) 78%, transparent),
-    color-mix(in srgb, var(--blue-2) 78%, transparent)
-  ) !important;
 }
