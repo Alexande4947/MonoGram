@@ -2412,16 +2412,3 @@ html, body { background-color: var(--bg-edge); color: var(--text); }
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
-
-.glass,
-.glass.glass {
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-}
-
-@media (prefers-color-scheme: light) {
-  .glass.glass {
-    background: rgba(255, 255, 255, 0.45);
-  }
-}

@@ -38,7 +38,7 @@ function toError(value: unknown): Error {
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   return (
     <div className="app-error-fallback">
-      <div className="app-error-fallback__content glass">
+      <div className="app-error-fallback__content">
         <h1>
           Что-то пошло не так
         </h1>
@@ -49,7 +49,7 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
         <button
           type="button"
           onClick={resetError}
-          className="app-error-fallback__retry glass"
+          className="app-error-fallback__retry"
         >
           Попробовать снова
         </button>
