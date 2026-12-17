@@ -493,7 +493,7 @@ function ImageViewer({ sources, initialIndex, onClose }: { sources: string[]; in
       }}
       onPointerCancel={() => { gestureStartRef.current = null; }}
     >
-      <button type="button" className="message-image-viewer-close glass" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
+      <button type="button" className="message-image-viewer-close" onClick={onClose} aria-label="Закрыть"><X size={22}/></button>
       {failed ? <span className="message-image-viewer-error">Не удалось загрузить фото</span> : loadedImage?.src === source
         ? <img src={loadedImage.url} alt={`Фото ${index + 1} из ${sources.length}`} />
         : <LoaderCircle className="spin" size={28}/>}
@@ -570,7 +570,7 @@ function AuthScreen() {
     <div className="mono-auth__glow mono-auth__glow--top" aria-hidden="true" />
     <div className="mono-auth__glow mono-auth__glow--bottom" aria-hidden="true" />
     <div className="mono-auth__shell">
-      <section className="mono-auth__card glass" aria-labelledby="mono-auth-title">
+      <section className="mono-auth__card" aria-labelledby="mono-auth-title">
         <a className="mono-auth__mobile-brand" href="/" aria-label="MonoGram — главная">
           <span className="mono-auth__brand-icon"><MessageCircle size={20} strokeWidth={2.2} /></span>
           <span>MonoGram</span>
@@ -607,7 +607,7 @@ function AuthScreen() {
             </div>
           </div>
           {error && <p className="mono-auth__error" role="alert" data-testid="auth-message">{error}</p>}
-          <Button className="mono-auth__submit glass" type="submit" disabled={busy || phoneDigits.length !== 10} data-testid="button-request-code">
+          <Button className="mono-auth__submit" type="submit" disabled={busy || phoneDigits.length !== 10} data-testid="button-request-code">
             {busy ? <><LoaderCircle className="spin" size={17} /> Подождите</> : <>Далее <ArrowRight size={17} /></>}
           </Button>
           <p className="mono-auth__hint">На этом демо-этапе код появится на экране, SMS не отправляется.</p>
@@ -657,12 +657,12 @@ function AuthScreen() {
           </div>
           {error && <p className="mono-auth__error" role="alert" data-testid="auth-message">{error}</p>}
           {codeFeedback === 'success' && <p className="mono-auth__success-message" role="status">Код подтверждён. Открываем чаты…</p>}
-          <Button className="mono-auth__submit glass" type="submit" disabled={busy || inputCode.length !== 5} data-testid="button-confirm-code">
+          <Button className="mono-auth__submit" type="submit" disabled={busy || inputCode.length !== 5} data-testid="button-confirm-code">
             {busy
               ? <><LoaderCircle className="spin" size={17} /> Проверяем</>
               : <>Подтвердить <Check size={17} /></>}
           </Button>
-          <button className="mono-auth__back glass" type="button" onClick={() => { setError(''); setStep('phone'); }} data-testid="button-edit-phone">
+          <button className="mono-auth__back" type="button" onClick={() => { setError(''); setStep('phone'); }} data-testid="button-edit-phone">
             <ArrowLeft size={15} /> Изменить номер
           </button>
         </form>}
@@ -685,7 +685,7 @@ function Navigation({ profile, hidden = false, unreadChatsCount = 0, showUnreadB
     { href: '/settings', label: 'Настройки', testId: 'settings', icon: Settings2 },
     { href: '/profile', label: 'Профиль', testId: 'my-profile', icon: UserRound },
   ];
-  return <nav className={`mono-tabbar glass glass-surface ${hidden ? 'mono-tabbar--hidden' : ''}`} aria-label="Главная навигация">
+  return <nav className={`mono-tabbar glass-surface ${hidden ? 'mono-tabbar--hidden' : ''}`} aria-label="Главная навигация">
     {links.map(({ href, label, testId, icon: Icon }) => {
       const active = href === '/'
         ? path === '/' || path.startsWith('/chat/')
@@ -1313,11 +1313,11 @@ function ChatWorkspace() {
   return <div className={`chat-layout ${id ? 'chat-open' : ''}`}>
     <aside className="chat-sidebar">
       <div className="chat-sidebar-top">
-        <header className="chat-sidebar-head glass">
+        <header className="chat-sidebar-head">
           <h1>Чаты</h1>
           <div className="chat-header-actions" ref={chatMenuRef}>
             <button
-              className="chat-menu-button glass"
+              className="chat-menu-button"
               type="button"
               onClick={() => {
                 setSearchHidden(false);
@@ -1330,7 +1330,7 @@ function ChatWorkspace() {
               <Search size={21}/>
             </button>
             <button
-              className="chat-menu-button glass"
+              className="chat-menu-button"
               type="button"
               onClick={() => setShowChatMenu(value => !value)}
               title="Меню чатов"
@@ -1340,7 +1340,7 @@ function ChatWorkspace() {
             >
               <MoreVertical size={22} />
             </button>
-            {showChatMenu && <div className="chat-header-menu glass" role="menu">
+            {showChatMenu && <div className="chat-header-menu" role="menu">
               <button role="menuitem" onClick={() => { setNewChat(true); setShowChatMenu(false); }}>
                 <PenLine size={16} /> Новая переписка
               </button>
@@ -1354,7 +1354,7 @@ function ChatWorkspace() {
           </div>
         </header>
         <div className={`chat-search-shell${searchHidden ? ' chat-search-shell--hidden' : ''}`}>
-          <div className="search-control chat-search glass glass-surface">
+          <div className="search-control chat-search glass-surface">
             <Search size={17} aria-hidden="true" />
             <input aria-label="Поиск чатов и пользователей" value={search} onChange={e => { setSearch(e.target.value); setStartError(''); }} placeholder="Поиск чатов" data-testid="input-chat-search" />
             {search && <button onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={16} /></button>}
@@ -1369,7 +1369,7 @@ function ChatWorkspace() {
             const lastMessage = chat.lastMessage;
             const isOwnMessage = lastMessage?.authorId === user?.id;
             const isRead = lastMessage?.isRead === true || Boolean(lastMessage?.readAt);
-            return <button className={`conversation-row glass ${id === chat.id ? 'row-selected' : ''}`} key={chat.id} onClick={() => { markRead(chat.id); setPath(`/chat/${encodeURIComponent(chat.id)}`); }} data-testid={`conversation-${chat.id}`}>
+            return <button className={`conversation-row ${id === chat.id ? 'row-selected' : ''}`} key={chat.id} onClick={() => { markRead(chat.id); setPath(`/chat/${encodeURIComponent(chat.id)}`); }} data-testid={`conversation-${chat.id}`}>
               <span className="conversation-avatar">
                 <Avatar profile={chat.person} />
                 {isUserOnline(chat.person.lastSeen) && <span className="presence-dot" aria-label="В сети" title="В сети" />}
@@ -1398,7 +1398,7 @@ function ChatWorkspace() {
           {chatSearchReady && chatUserSearch.isError && <StateBlock title="Поиск пользователей недоступен" detail="Проверьте подключение и попробуйте снова." action="Повторить" onAction={() => { void chatUserSearch.refetch(); }} />}
           {chatUserResults.map(person => <button
             type="button"
-            className="conversation-row glass"
+            className="conversation-row"
             key={`user-${person.id}`}
             onClick={() => void beginChat(person.username || person.publicId)}
             disabled={startConversation.isPending}
@@ -1412,7 +1412,7 @@ function ChatWorkspace() {
               </span>
             </span>
           </button>)}
-          {filtered.length === 0 && chatUserResults.length === 0 && !(chatSearchReady && (chatUserSearch.isLoading || chatUserSearch.isError)) && <div className="sidebar-empty glass">
+          {filtered.length === 0 && chatUserResults.length === 0 && !(chatSearchReady && (chatUserSearch.isLoading || chatUserSearch.isError)) && <div className="sidebar-empty">
             {search ? <>
               <div className="empty-mark"><MessageCircle size={19}/></div>
               <b>Ничего не найдено</b>
@@ -1428,13 +1428,13 @@ function ChatWorkspace() {
     </aside>
     <section className="chat-stage">
       {current ? <>
-         <header className="chat-topbar glass glass-surface" ref={conversationDetailsRef}>
-          <button className="mobile-back glass" onClick={() => setPath('/')} aria-label="Назад к перепискам" data-testid="button-back-chats"><ArrowLeft size={19}/></button>
+         <header className="chat-topbar glass-surface" ref={conversationDetailsRef}>
+          <button className="mobile-back" onClick={() => setPath('/')} aria-label="Назад к перепискам" data-testid="button-back-chats"><ArrowLeft size={19}/></button>
           <div className="chat-topbar-center">
             <div className="chat-top-person"><b>{current.person.displayName}</b><span className={peerIsTyping ? 'chat-typing-status' : isUserOnline(current.person.lastSeen) ? 'presence-online' : ''}>{peerIsTyping ? 'печатает…' : userPresenceLabel(current.person.lastSeen)}</span></div>
           </div>
-          <button className="quiet-icon chat-top-avatar glass" onClick={() => setShowConversationDetails(value => !value)} aria-label="Информация о собеседнике" aria-expanded={showConversationDetails} data-testid="button-conversation-options"><Avatar profile={current.person} size="sm"/></button>
-          {showConversationDetails && <div className="conversation-details glass">
+          <button className="quiet-icon chat-top-avatar" onClick={() => setShowConversationDetails(value => !value)} aria-label="Информация о собеседнике" aria-expanded={showConversationDetails} data-testid="button-conversation-options"><Avatar profile={current.person} size="sm"/></button>
+          {showConversationDetails && <div className="conversation-details">
             <b>{current.person.displayName}</b><span>{profileIdentifier(current.person)}</span>
             {current.person.bio && <p>{current.person.bio}</p>}
             <small><Shield size={13}/> Личная переписка</small>
@@ -1445,7 +1445,7 @@ function ChatWorkspace() {
          </header>
          {pinnedMessage && <button
            type="button"
-           className="message-pinned-bar glass"
+           className="message-pinned-bar"
            onClick={() => scrollToMessage(pinnedMessage.id)}
            aria-label="Перейти к закреплённому сообщению"
          >
@@ -1461,7 +1461,7 @@ function ChatWorkspace() {
              shouldStickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
            }}
          >
-          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome glass"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread" ref={messageThreadRef}>{messages.map((message: DirectMessage) => <MessageRow
+          {messagesQuery.isLoading ? <div className="message-skeleton"><i/><i/><i/></div> : messagesQuery.isError ? <StateBlock title="Не удалось загрузить сообщения" detail="Переписка сохранена. Попробуйте ещё раз." action="Повторить" onAction={() => messagesQuery.refetch()} /> : messages.length === 0 ? <div className="chat-welcome"><span className="welcome-symbol"><MessageCircle size={23}/></span><span className="overline">ЛИЧНАЯ ПЕРЕПИСКА</span><h2>Поздоровайтесь с {current.person.displayName.split(' ')[0]}.</h2><p>Эту переписку видите только вы и собеседник.</p></div> : <div className="message-thread" ref={messageThreadRef}>{messages.map((message: DirectMessage) => <MessageRow
             key={message.id}
             message={message}
             mine={message.authorId === user?.id}
@@ -1474,7 +1474,7 @@ function ChatWorkspace() {
             onImageLoaded={handleMessageImageLoaded}
           />)}</div>}
         </div>
-         <form className={`composer glass ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
+         <form className={`composer ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
            {replyTarget && <div className="composer-reply-preview">
              <span><b>Ответ {replyTarget.authorName}</b><small>{replyTarget.content || (messageImageUrls(replyTarget).length ? 'Фото' : 'Сообщение')}</small></span>
              <button type="button" aria-label="Отменить ответ" onClick={() => setReplyTarget(null)}><X size={16}/></button>
@@ -1488,12 +1488,12 @@ function ChatWorkspace() {
            </div>}
            <div className="composer-main">
              <input ref={imageInputRef} className="composer-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectImage} aria-label="Выбрать фото"/>
-             <button className="composer-attach glass" type="button" aria-label="Прикрепить фото" title="Прикрепить фото" onClick={() => imageInputRef.current?.click()} disabled={sendMessage.isPending || uploadingImage} data-testid="button-attach-photo"><ImagePlus size={21}/></button>
+             <button className="composer-attach" type="button" aria-label="Прикрепить фото" title="Прикрепить фото" onClick={() => imageInputRef.current?.click()} disabled={sendMessage.isPending || uploadingImage} data-testid="button-attach-photo"><ImagePlus size={21}/></button>
              <div className="composer-entry">
               <textarea ref={composerInputRef} aria-label="Текст сообщения" value={draft} onChange={e => updateDraft(e.currentTarget.value)} onBlur={() => stopTyping()} onKeyDown={e => { if (preferences.sendMessageOnEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder={pendingImages.length ? 'Подпись к фото…' : 'Напишите сообщение…'} maxLength={4000} rows={1} data-testid="input-message" />
               <span className="composer-count">{draft.length ? `${draft.length}/4000` : preferences.sendMessageOnEnter ? 'Ввод — отправить' : 'Ввод — новая строка'}</span>
               <button
-                className={`send-circle glass ${draft.trim() || pendingImages.length ? 'send-circle--ready' : 'send-circle--microphone'}`}
+                className={`send-circle ${draft.trim() || pendingImages.length ? 'send-circle--ready' : 'send-circle--microphone'}`}
                 type={draft.trim() || pendingImages.length ? 'submit' : 'button'}
                 disabled={(!draft.trim() && pendingImages.length === 0) || sendMessage.isPending || uploadingImage}
                 aria-label={draft.trim() || pendingImages.length ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
@@ -1508,19 +1508,19 @@ function ChatWorkspace() {
            </div>
          </form>
         {error && <div className="inline-error" role="alert">{error}{errorCanRetrySend && <button onClick={() => void send()} data-testid="button-retry-message">Попробовать снова</button>}</div>}
-      </> : <div className="conversation-empty glass">
+      </> : <div className="conversation-empty">
         <img className="welcome-empty-image" src={welcomeArtwork} alt="Цыпленок в скорлупе"/>
         <h2>Добро пожаловать</h2>
         <p>Чтобы начать общение, нажмите на значок в правом нижнем углу</p>
       </div>}
     </section>
-    <button className="chat-compose-fab glass" type="button" onClick={() => setNewChat(true)} aria-label="Написать сообщение" title="Новое сообщение" data-testid="button-new-chat">
+    <button className="chat-compose-fab" type="button" onClick={() => setNewChat(true)} aria-label="Написать сообщение" title="Новое сообщение" data-testid="button-new-chat">
       <PenLine size={22} />
     </button>
     {messageMenuId && selectedMenuMessage && typeof document !== 'undefined' && createPortal(
       <div
         ref={messageMenuRef}
-        className="message-action-panel glass"
+        className="message-action-panel"
         style={{ left: `${messageMenuPosition.left}px`, top: `${messageMenuPosition.top}px` }}
         role="menu"
         data-testid="message-action-menu"
@@ -1558,10 +1558,10 @@ function ChatWorkspace() {
       </div>,
       document.body,
     )}
-    {newChat && <div className="modal-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) setNewChat(false); }}><section className="dialog glass-card glass"><button className="dialog-close glass" onClick={() => setNewChat(false)} aria-label="Закрыть"><X size={18}/></button><span className="overline">НАЧНИТЕ ЛИЧНУЮ ПЕРЕПИСКУ</span><h2>Найти человека</h2><p>Введите имя пользователя или числовой ID. Профиль останется закрытым, пока вы не напишете первым.</p><div className="username-input glass"><Search size={17}/><input autoFocus aria-label="Имя пользователя или ID" value={username} onChange={e => setUsername(e.target.value.replace(/^@/, ''))} placeholder="имя пользователя или ID" data-testid="input-find-username"/></div>
-      {canSearchUsers(username) && <div className="user-results">{searchUsers.isLoading ? <div className="result-hint">Ищем людей…</div> : searchUsers.isError ? <div className="result-hint">Сейчас поиск недоступен.</div> : searchUsers.data?.length ? searchUsers.data.map(person => <button key={person.id} className="user-result glass" onClick={() => void beginChat(person.username || person.publicId)} data-testid={`user-result-${person.id}`}><Avatar profile={person} size="sm"/><span><b>{person.displayName}</b><small>{profileIdentifier(person)}</small></span><ArrowLeft size={15}/></button>) : <div className="result-hint">Пользователей с таким именем или ID нет.</div>}</div>}
+    {newChat && <div className="modal-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) setNewChat(false); }}><section className="dialog glass-card"><button className="dialog-close" onClick={() => setNewChat(false)} aria-label="Закрыть"><X size={18}/></button><span className="overline">НАЧНИТЕ ЛИЧНУЮ ПЕРЕПИСКУ</span><h2>Найти человека</h2><p>Введите имя пользователя или числовой ID. Профиль останется закрытым, пока вы не напишете первым.</p><div className="username-input"><Search size={17}/><input autoFocus aria-label="Имя пользователя или ID" value={username} onChange={e => setUsername(e.target.value.replace(/^@/, ''))} placeholder="имя пользователя или ID" data-testid="input-find-username"/></div>
+      {canSearchUsers(username) && <div className="user-results">{searchUsers.isLoading ? <div className="result-hint">Ищем людей…</div> : searchUsers.isError ? <div className="result-hint">Сейчас поиск недоступен.</div> : searchUsers.data?.length ? searchUsers.data.map(person => <button key={person.id} className="user-result" onClick={() => void beginChat(person.username || person.publicId)} data-testid={`user-result-${person.id}`}><Avatar profile={person} size="sm"/><span><b>{person.displayName}</b><small>{profileIdentifier(person)}</small></span><ArrowLeft size={15}/></button>) : <div className="result-hint">Пользователей с таким именем или ID нет.</div>}</div>}
       {startError && <p className="form-error" role="alert">{startError}</p>}
-      <button className="primary-button glass full-button" onClick={() => void beginChat()} disabled={!username.trim() || startConversation.isPending} data-testid="button-start-conversation">{startConversation.isPending ? <LoaderCircle className="spin" size={16}/> : <MessageCircle size={16}/>} Начать переписку</button>
+      <button className="primary-button full-button" onClick={() => void beginChat()} disabled={!username.trim() || startConversation.isPending} data-testid="button-start-conversation">{startConversation.isPending ? <LoaderCircle className="spin" size={16}/> : <MessageCircle size={16}/>} Начать переписку</button>
     </section></div>}
     {forwardTarget && typeof document !== 'undefined' && createPortal(
       <div
@@ -1576,37 +1576,31 @@ function ChatWorkspace() {
       >
         <section
           ref={forwardSheetRef}
-          className="message-forward-sheet glass"
+          className="message-forward-sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby="message-forward-title"
           onPointerDown={event => event.stopPropagation()}
         >
-          <header className="message-forward-header glass">
+          <header className="message-forward-header">
             <div>
               <span className="overline">ПЕРЕСЛАТЬ СООБЩЕНИЕ</span>
               <h2 id="message-forward-title">Выберите чат</h2>
             </div>
-            <button
-              type="button"
-              className="message-forward-close glass"
-              onClick={() => {
-                if (!forwardingToId) {
-                  setForwardTarget(null);
-                  setForwardSearch('');
-                  setForwardError('');
-                }
-              }}
-              disabled={Boolean(forwardingToId)}
-              aria-label="Закрыть список чатов"
-            ><X size={19}/></button>
+            <button type="button" className="message-forward-close" onClick={() => {
+              if (!forwardingToId) {
+                setForwardTarget(null);
+                setForwardSearch('');
+                setForwardError('');
+              }
+            }} disabled={Boolean(forwardingToId)} aria-label="Закрыть список чатов"><X size={19}/></button>
           </header>
           <div className="message-forward-preview">
             {messageImageUrls(forwardTarget)[0] && <img src={messageImageUrls(forwardTarget)[0]} alt="" />}
             <span>{forwardTarget.content || (messageImageUrls(forwardTarget).length ? 'Фото' : 'Сообщение')}</span>
           </div>
           {forwardError && <p className="message-forward-error" role="alert">{forwardError}</p>}
-          <label className="message-forward-search glass">
+          <label className="message-forward-search">
             <Search size={17}/>
             <input
               type="search"
@@ -1618,7 +1612,7 @@ function ChatWorkspace() {
             />
           </label>
           <div className="message-forward-list" aria-label="Чаты">
-            {forwardChats.map(chat => <button type="button" className="message-forward-chat glass" key={chat.id} onClick={() => void sendForward(chat.id)} disabled={Boolean(forwardingToId)}>
+            {forwardChats.map(chat => <button type="button" className="message-forward-chat" key={chat.id} onClick={() => void sendForward(chat.id)} disabled={Boolean(forwardingToId)}>
               <Avatar profile={chat.person} size="md"/>
               <span className="message-forward-chat-copy">
                 <b>{chat.person.displayName}</b>
@@ -1673,11 +1667,11 @@ function ChatWorkspace() {
 }
 
 function StateBlock({ title, detail, action, onAction }: { title: string; detail: string; action?: string; onAction?: () => void }) {
-  return <div className="state-block glass"><span className="state-icon"><MessageCircle size={18}/></span><b>{title}</b><p>{detail}</p>{action && <button className="text-action" onClick={onAction} data-testid={`button-${action.toLowerCase().replaceAll(' ', '-')}`}>{action}</button>}</div>;
+  return <div className="state-block"><span className="state-icon"><MessageCircle size={18}/></span><b>{title}</b><p>{detail}</p>{action && <button className="text-action" onClick={onAction} data-testid={`button-${action.toLowerCase().replaceAll(' ', '-')}`}>{action}</button>}</div>;
 }
 
 function PageHeader({ kicker, title, description, action }: { kicker: string; title: string; description: string; action?: React.ReactNode }) {
-  return <header className="page-header glass glass-surface"><div><span className="overline">{kicker}</span><h1>{title}</h1><p>{description}</p></div>{action}</header>;
+  return <header className="page-header glass-surface"><div><span className="overline">{kicker}</span><h1>{title}</h1><p>{description}</p></div>{action}</header>;
 }
 
 function ChannelsPage() {
@@ -1695,20 +1689,20 @@ function ChannelsPage() {
     catch (e) { form.setError('root', { message: userError(e, 'Не удалось создать канал.') }); }
   }
   return <div className="page-content">
-    <PageHeader kicker="ОТКРЫТЫЕ СООБЩЕСТВА" title="Каналы" description="Читайте авторов, которые вам интересны, и делитесь своими мыслями." action={<button className="primary-button glass" onClick={() => setModal(true)} data-testid="button-create-channel"><Plus size={16}/> Создать канал</button>}/>
-    <div className="directory-toolbar"><div className="search-control directory-search glass"><Search size={16}/><input aria-label="Поиск по каналам" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Найти канал" data-testid="input-channel-search"/></div><span>{query.isLoading ? 'Загрузка…' : `${channels.length} ${channelCountLabel(channels.length)}`}</span></div>
-    {query.isLoading ? <div className="channel-grid">{[1,2,3].map(i=><div className="channel-skeleton glass-card glass" key={i}><i/><b/><span/></div>)}</div> : query.isError ? <StateBlock title="Каналы недоступны" detail="Проверьте подключение к интернету." action="Повторить" onAction={() => query.refetch()}/> : shown.length === 0 ? <div className="empty-panel glass"><div className="empty-mark"><Compass size={21}/></div><h2>{filter ? 'Ничего не найдено' : 'Здесь пока пусто'}</h2><p>{filter ? 'Попробуйте другое название или имя пользователя.' : 'Здесь появятся каналы, на которые вы подпишетесь. Создайте канал, если хотите чем-то поделиться.'}</p>{!filter && <button className="outline-button glass" onClick={() => setModal(true)} data-testid="button-create-first-channel"><Plus size={15}/> Создать канал</button>}</div> : <div className="channel-grid">{shown.map((channel: Channel, index) => <ChannelCard key={channel.id} channel={channel} index={index}/>)}</div>}
-    {modal && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setModal(false); }}><section className="dialog glass-card glass"><button className="dialog-close glass" onClick={() => setModal(false)} aria-label="Закрыть"><X size={18}/></button><h2>Создать канал</h2><p>Придумайте название и короткое имя для поиска.</p><Form {...form}><form onSubmit={form.handleSubmit(submit)} className="form-stack">
+    <PageHeader kicker="ОТКРЫТЫЕ СООБЩЕСТВА" title="Каналы" description="Читайте авторов, которые вам интересны, и делитесь своими мыслями." action={<button className="primary-button" onClick={() => setModal(true)} data-testid="button-create-channel"><Plus size={16}/> Создать канал</button>}/>
+    <div className="directory-toolbar"><div className="search-control directory-search"><Search size={16}/><input aria-label="Поиск по каналам" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Найти канал" data-testid="input-channel-search"/></div><span>{query.isLoading ? 'Загрузка…' : `${channels.length} ${channelCountLabel(channels.length)}`}</span></div>
+    {query.isLoading ? <div className="channel-grid">{[1,2,3].map(i=><div className="channel-skeleton glass-card" key={i}><i/><b/><span/></div>)}</div> : query.isError ? <StateBlock title="Каналы недоступны" detail="Проверьте подключение к интернету." action="Повторить" onAction={() => query.refetch()}/> : shown.length === 0 ? <div className="empty-panel"><div className="empty-mark"><Compass size={21}/></div><h2>{filter ? 'Ничего не найдено' : 'Здесь пока пусто'}</h2><p>{filter ? 'Попробуйте другое название или имя пользователя.' : 'Здесь появятся каналы, на которые вы подпишетесь. Создайте канал, если хотите чем-то поделиться.'}</p>{!filter && <button className="outline-button" onClick={() => setModal(true)} data-testid="button-create-first-channel"><Plus size={15}/> Создать канал</button>}</div> : <div className="channel-grid">{shown.map((channel: Channel, index) => <ChannelCard key={channel.id} channel={channel} index={index}/>)}</div>}
+    {modal && <div className="modal-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setModal(false); }}><section className="dialog glass-card"><button className="dialog-close" onClick={() => setModal(false)} aria-label="Закрыть"><X size={18}/></button><h2>Создать канал</h2><p>Придумайте название и короткое имя для поиска.</p><Form {...form}><form onSubmit={form.handleSubmit(submit)} className="form-stack">
       <FormField control={form.control} name="title" rules={{ required: 'Введите название канала.' }} render={({field})=><FormItem><FormLabel>Название канала</FormLabel><FormControl><Input placeholder="Например, «Идеи на выходные»" {...field} data-testid="input-channel-title"/></FormControl><FormMessage/></FormItem>}/>
       <FormField control={form.control} name="username" rules={{required:'Придумайте имя пользователя.',pattern:{value:/^[a-z][a-z0-9_]{2,31}$/i,message:'От 3 до 32 латинских букв, цифр или знаков подчёркивания.'}}} render={({field})=><FormItem><FormLabel>Имя пользователя</FormLabel><FormControl><div className="input-prefix"><span>@</span><Input placeholder="primer_kanala" {...field} data-testid="input-channel-username"/></div></FormControl><FormMessage/></FormItem>}/>
       <FormField control={form.control} name="description" render={({field})=><FormItem><FormLabel>Описание</FormLabel><FormControl><Textarea placeholder="О чём будет этот канал?" {...field} data-testid="input-channel-description"/></FormControl><FormMessage/></FormItem>}/>
       {form.formState.errors.root && <p className="form-error">{form.formState.errors.root.message}</p>}
-      <Button className="primary-button glass full-button" disabled={create.isPending} data-testid="button-submit-channel">{create.isPending ? 'Создаём…' : 'Создать канал'}</Button>
+      <Button className="primary-button full-button" disabled={create.isPending} data-testid="button-submit-channel">{create.isPending ? 'Создаём…' : 'Создать канал'}</Button>
     </form></Form></section></div>}
   </div>;
 }
 function ChannelCard({ channel, index }: {channel: Channel; index:number}) {
-  return <Link href={`/channels/${channel.id}`} className="channel-card glass-card glass" data-testid={`channel-card-${channel.id}`}><div className="channel-card-top"><span className={`channel-monogram tone-${index % 4}`}><Hash size={21}/></span><span className="channel-member">{channel.isMember ? 'ВЫ ПОДПИСАНЫ' : 'ОТКРЫТЫЙ'}</span></div><h2>{channel.title}</h2><span className="channel-handle">@{channel.username}</span><p>{channel.description || 'Канал MonoGram.'}</p><div className="channel-card-bottom"><span>Открыть канал</span><ArrowLeft size={15}/></div></Link>;
+  return <Link href={`/channels/${channel.id}`} className="channel-card glass-card" data-testid={`channel-card-${channel.id}`}><div className="channel-card-top"><span className={`channel-monogram tone-${index % 4}`}><Hash size={21}/></span><span className="channel-member">{channel.isMember ? 'ВЫ ПОДПИСАНЫ' : 'ОТКРЫТЫЙ'}</span></div><h2>{channel.title}</h2><span className="channel-handle">@{channel.username}</span><p>{channel.description || 'Канал MonoGram.'}</p><div className="channel-card-bottom"><span>Открыть канал</span><ArrowLeft size={15}/></div></Link>;
 }
 
 function ChannelPage() {
@@ -1728,13 +1722,13 @@ function ChannelPage() {
   const [stars,setStars] = useState('1');
   async function publish(e: FormEvent) { e.preventDefault(); if (!user || !body.trim()) return; setPostError(''); try { await createPost.mutateAsync({channelId,authorId:user.id,body:body.trim()}); setBody(''); } catch(e) { setPostError(userError(e, 'Не удалось опубликовать запись.')); } }
   async function sendReaction(postId:string) { setReactionError(''); try { await sendStars.mutateAsync({postId,stars:Number(stars)}); setStarsTarget(''); } catch(e) { setReactionError(userError(e, 'Не удалось отправить звёзды.')); } }
-  if (channelsQuery.isLoading) return <div className="page-content"><div className="loading-panel glass-card glass"><i/><b/><span/></div></div>;
+  if (channelsQuery.isLoading) return <div className="page-content"><div className="loading-panel glass-card"><i/><b/><span/></div></div>;
   if (!channel) return <div className="page-content"><StateBlock title="Канал не найден" detail="Возможно, его удалили или ссылка неверна."/><Link href="/channels" className="text-action">Вернуться к каналам</Link></div>;
   return <div className="page-content channel-page">
-    <div className="channel-hero glass-card glass"><Link href="/channels" className="back-link"><ArrowLeft size={15}/> Все каналы</Link><div className="channel-hero-mark"><Hash size={25}/></div><span className="overline">КАНАЛ / @{channel.username}</span><h1>{channel.title}</h1><p>{channel.description || 'Открытый канал MonoGram.'}</p><div className="channel-hero-actions">{channel.isMember ? <span className="member-status"><Check size={15}/> Вы подписаны</span> : <button className="primary-button glass" onClick={() => join.mutate(channelId)} disabled={join.isPending} data-testid="button-join-channel">{join.isPending ? 'Подписываем…' : 'Подписаться'}</button>}<span className="star-balance"><Star size={15}/>{wallet.data?.balance ?? '—'} звёзд MonoGram</span></div></div>
-      {channel.role === 'owner' && <form className="publish-box glass-card glass" onSubmit={publish}><Textarea aria-label="Текст публикации" value={body} onChange={e=>setBody(e.target.value)} maxLength={4000} placeholder="Поделитесь новостью с подписчиками…" data-testid="input-channel-post"/>{postError&&<p className="form-error" role="alert">{postError}</p>}<div><span>{body.length}/4000</span><button className="primary-button glass" disabled={!body.trim() || createPost.isPending} data-testid="button-publish-post">{createPost.isPending ? 'Публикуем…' : 'Опубликовать'}<Send size={15}/></button></div></form>}
+    <div className="channel-hero glass-card"><Link href="/channels" className="back-link"><ArrowLeft size={15}/> Все каналы</Link><div className="channel-hero-mark"><Hash size={25}/></div><span className="overline">КАНАЛ / @{channel.username}</span><h1>{channel.title}</h1><p>{channel.description || 'Открытый канал MonoGram.'}</p><div className="channel-hero-actions">{channel.isMember ? <span className="member-status"><Check size={15}/> Вы подписаны</span> : <button className="primary-button" onClick={() => join.mutate(channelId)} disabled={join.isPending} data-testid="button-join-channel">{join.isPending ? 'Подписываем…' : 'Подписаться'}</button>}<span className="star-balance"><Star size={15}/>{wallet.data?.balance ?? '—'} звёзд MonoGram</span></div></div>
+      {channel.role === 'owner' && <form className="publish-box glass-card" onSubmit={publish}><Textarea aria-label="Текст публикации" value={body} onChange={e=>setBody(e.target.value)} maxLength={4000} placeholder="Поделитесь новостью с подписчиками…" data-testid="input-channel-post"/>{postError&&<p className="form-error" role="alert">{postError}</p>}<div><span>{body.length}/4000</span><button className="primary-button" disabled={!body.trim() || createPost.isPending} data-testid="button-publish-post">{createPost.isPending ? 'Публикуем…' : 'Опубликовать'}<Send size={15}/></button></div></form>}
     <div className="posts-heading"><div><span className="overline">ПУБЛИКАЦИИ</span><h2>Последние записи</h2></div><span>{postsQuery.data?.length ?? ''}</span></div>
-    {postsQuery.isLoading ? <div className="post-skeleton glass-card glass"><i/><span/><b/><span/></div> : postsQuery.isError ? <StateBlock title="Не удалось загрузить записи" detail="Попробуйте ещё раз через минуту." action="Повторить" onAction={() => postsQuery.refetch()}/> : !postsQuery.data?.length ? <div className="empty-panel glass compact-empty"><div className="empty-mark"><MessageCircle size={19}/></div><h2>Записей пока нет</h2><p>{channel.isMember ? 'Опубликуйте первую запись.' : 'Подпишитесь на канал, чтобы видеть новые записи.'}</p></div> : <div className="post-list">{postsQuery.data.map((post:ChannelPost)=><article className="post-card glass-card glass" key={post.id} data-testid={`post-${post.id}`}><div className="post-byline"><span className="author-mark">{initials(post.authorName)}</span><div><b>{post.authorName}</b><small>@{post.authorUsername} · {dateLabel(post.createdAt)}</small></div><button className={`stars-react glass ${post.myStars ? 'reacted' : ''}`} onClick={()=>{setStarsTarget(starsTarget===post.id?'':post.id);setReactionError('');}} aria-label="Отправить звёзды MonoGram" data-testid={`button-react-${post.id}`}><Star size={16}/><span>{post.starsTotal}</span></button></div><p className="post-body">{post.body}</p>{starsTarget===post.id && <div className="reaction-panel"><label>Отправить звёзды</label><select aria-label="Количество звёзд для отправки" value={stars} onChange={e=>setStars(e.target.value)} data-testid={`select-stars-${post.id}`}><option value="1">1 звезда</option><option value="5">5 звёзд</option><option value="10">10 звёзд</option><option value="25">25 звёзд</option></select><span>Баланс: {wallet.data?.balance ?? 0}</span><button className="glass" onClick={()=>void sendReaction(post.id)} disabled={sendStars.isPending} data-testid={`button-send-stars-${post.id}`}>{sendStars.isPending?'Отправляем…':'Отправить'}</button>{reactionError&&<small className="form-error">{reactionError}</small>}</div>}</article>)}</div>}
+    {postsQuery.isLoading ? <div className="post-skeleton glass-card"><i/><span/><b/><span/></div> : postsQuery.isError ? <StateBlock title="Не удалось загрузить записи" detail="Попробуйте ещё раз через минуту." action="Повторить" onAction={() => postsQuery.refetch()}/> : !postsQuery.data?.length ? <div className="empty-panel compact-empty"><div className="empty-mark"><MessageCircle size={19}/></div><h2>Записей пока нет</h2><p>{channel.isMember ? 'Опубликуйте первую запись.' : 'Подпишитесь на канал, чтобы видеть новые записи.'}</p></div> : <div className="post-list">{postsQuery.data.map((post:ChannelPost)=><article className="post-card glass-card" key={post.id} data-testid={`post-${post.id}`}><div className="post-byline"><span className="author-mark">{initials(post.authorName)}</span><div><b>{post.authorName}</b><small>@{post.authorUsername} · {dateLabel(post.createdAt)}</small></div><button className={`stars-react ${post.myStars ? 'reacted' : ''}`} onClick={()=>{setStarsTarget(starsTarget===post.id?'':post.id);setReactionError('');}} aria-label="Отправить звёзды MonoGram" data-testid={`button-react-${post.id}`}><Star size={16}/><span>{post.starsTotal}</span></button></div><p className="post-body">{post.body}</p>{starsTarget===post.id && <div className="reaction-panel"><label>Отправить звёзды</label><select aria-label="Количество звёзд для отправки" value={stars} onChange={e=>setStars(e.target.value)} data-testid={`select-stars-${post.id}`}><option value="1">1 звезда</option><option value="5">5 звёзд</option><option value="10">10 звёзд</option><option value="25">25 звёзд</option></select><span>Баланс: {wallet.data?.balance ?? 0}</span><button onClick={()=>void sendReaction(post.id)} disabled={sendStars.isPending} data-testid={`button-send-stars-${post.id}`}>{sendStars.isPending?'Отправляем…':'Отправить'}</button>{reactionError&&<small className="form-error">{reactionError}</small>}</div>}</article>)}</div>}
   </div>;
 }
 
@@ -1865,21 +1859,21 @@ function ProfilePage() {
         if (file) void uploadAvatarFile(file);
       }}
     />
-    {query.isLoading ? <div className="loading-panel glass-card glass"><i/><b/><span/></div> : query.isError ? <StateBlock title="Профиль недоступен" detail="Попробуйте загрузить профиль ещё раз." action="Повторить" onAction={()=>query.refetch()}/> : <main className="tg-profile">
-      <header className="mono-screen-header glass tg-profile-toolbar">
+    {query.isLoading ? <div className="loading-panel glass-card"><i/><b/><span/></div> : query.isError ? <StateBlock title="Профиль недоступен" detail="Попробуйте загрузить профиль ещё раз." action="Повторить" onAction={()=>query.refetch()}/> : <main className="tg-profile">
+      <header className="mono-screen-header tg-profile-toolbar">
         <span className="mono-screen-header-spacer" aria-hidden="true"/>
         <h2>Профиль</h2>
         <div className="mono-screen-header-actions" ref={profileMenuRef}>
-          <button type="button" className="glass" aria-label="Дополнительные действия" title="Дополнительные действия" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(value => !value)} data-testid="button-profile-menu">
+          <button type="button" aria-label="Дополнительные действия" title="Дополнительные действия" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(value => !value)} data-testid="button-profile-menu">
             <MoreVertical size={21}/>
           </button>
-          {profileMenuOpen && <div className="mono-screen-menu glass" role="menu">
+          {profileMenuOpen && <div className="mono-screen-menu" role="menu">
             <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setPath('/profile/edit'); }}>Изменить аккаунт</button>
             <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setPath('/settings'); }}>Настройки</button>
           </div>}
         </div>
       </header>
-      <header className="tg-profile-header glass">
+      <header className="tg-profile-header">
         <div className="tg-profile-avatar-wrap">
           <Avatar profile={displayedProfile} size="lg"/>
         </div>
@@ -1888,18 +1882,18 @@ function ProfilePage() {
       </header>
 
       <div className="tg-profile-actions" aria-label="Действия профиля">
-        <button type="button" className="glass" onClick={openPhotoEditor} disabled={uploadingAvatar} data-testid="button-profile-photo">
+        <button type="button" onClick={openPhotoEditor} disabled={uploadingAvatar} data-testid="button-profile-photo">
           <Camera size={24}/><span>{uploadingAvatar ? 'Загружаем…' : 'Выбрать фото'}</span>
         </button>
-        <button type="button" className="glass" onClick={() => setPath('/profile/edit')} data-testid="button-edit-profile">
+        <button type="button" onClick={() => setPath('/profile/edit')} data-testid="button-edit-profile">
           <PenLine size={19}/><span>Изменить</span>
         </button>
-        <button type="button" className="glass" onClick={() => setPath('/settings')} data-testid="button-profile-settings">
+        <button type="button" onClick={() => setPath('/settings')} data-testid="button-profile-settings">
           <Settings2 size={19}/><span>Настройки</span>
         </button>
       </div>
 
-      <section className="tg-profile-card glass-card glass" aria-label="Данные профиля">
+      <section className="tg-profile-card glass-card" aria-label="Данные профиля">
         <div className="tg-profile-info-row">
           <p>{profile?.publicId}</p>
           <span>ID пользователя</span>
@@ -1920,7 +1914,7 @@ function ProfilePage() {
             <p>{profile?.bio?.trim() || 'Добавьте пару слов о себе'}</p>
             <span>О себе</span>
           </button>
-          {bioMenuOpen && <div className="tg-profile-bio-menu glass-card glass" role="menu" aria-label="Действия с текстом «О себе»">
+          {bioMenuOpen && <div className="tg-profile-bio-menu glass-card" role="menu" aria-label="Действия с текстом «О себе»">
             <button type="button" role="menuitem" onClick={() => void copyBio()} data-testid="button-copy-profile-bio">
               <Copy size={16}/><span>Копировать</span>
             </button>
@@ -1941,7 +1935,7 @@ function ProfilePage() {
             <p className="tg-profile-username">{profile?.username ? `@${profile.username}` : 'Не задано'}</p>
             <span>Имя пользователя</span>
           </button>
-          {usernameMenuOpen && <div className="tg-profile-username-menu glass-card glass" role="menu" aria-label="Действия с именем пользователя">
+          {usernameMenuOpen && <div className="tg-profile-username-menu glass-card" role="menu" aria-label="Действия с именем пользователя">
             <button type="button" role="menuitem" onClick={() => void copyUsername()} data-testid="button-copy-profile-username">
               <Copy size={16}/><span>Копировать имя</span>
             </button>
@@ -1956,19 +1950,19 @@ function ProfilePage() {
       {form.formState.errors.root?.message && <p className="tg-profile-bio-notice" role="alert">{form.formState.errors.root.message}</p>}
 
       <div className="tg-profile-tabs" role="tablist" aria-label="Разделы профиля">
-        <button type="button" role="tab" aria-selected={profileTab === 'gifts'} className={`glass ${profileTab === 'gifts' ? 'is-active' : ''}`} onClick={() => setProfileTab('gifts')}>Подарки</button>
-        <button type="button" role="tab" aria-selected={profileTab === 'posts'} className={`glass ${profileTab === 'posts' ? 'is-active' : ''}`} onClick={() => setProfileTab('posts')}>Публикации</button>
-        <button type="button" role="tab" aria-selected={profileTab === 'archive'} className={`glass ${profileTab === 'archive' ? 'is-active' : ''}`} onClick={() => setProfileTab('archive')}>Архив</button>
+        <button type="button" role="tab" aria-selected={profileTab === 'gifts'} className={profileTab === 'gifts' ? 'is-active' : ''} onClick={() => setProfileTab('gifts')}>Подарки</button>
+        <button type="button" role="tab" aria-selected={profileTab === 'posts'} className={profileTab === 'posts' ? 'is-active' : ''} onClick={() => setProfileTab('posts')}>Публикации</button>
+        <button type="button" role="tab" aria-selected={profileTab === 'archive'} className={profileTab === 'archive' ? 'is-active' : ''} onClick={() => setProfileTab('archive')}>Архив</button>
       </div>
       <div className="tg-profile-tab-content" role="tabpanel" aria-label="Содержимое вкладки профиля" />
 
-      {editing && <section className="tg-profile-edit glass-card glass" aria-label="Редактирование профиля">
+      {editing && <section className="tg-profile-edit glass-card" aria-label="Редактирование профиля">
         <h2>Редактировать профиль</h2>
       <Form {...form}><form onSubmit={form.handleSubmit(submit)} className="form-stack profile-form">
         <FormField control={form.control} name="username" rules={{required:'Укажите имя пользователя.',pattern:{value:/^[a-z][a-z0-9_]{4,31}$/,message:'От 5 до 32 строчных латинских букв, цифр или знаков подчёркивания.'}}} render={({field})=><FormItem><FormLabel>Имя пользователя</FormLabel><FormControl><div className="input-prefix"><span>@</span><Input {...field} data-testid="input-profile-username"/></div></FormControl><FormMessage/></FormItem>}/>
         <FormField control={form.control} name="avatarUrl" render={({field})=><FormItem><FormLabel>Ссылка на фото профиля</FormLabel><FormControl><Input type="url" placeholder="https://…" {...field} data-testid="input-profile-avatar"/></FormControl><FormMessage/></FormItem>}/>
         {form.formState.errors.root&&<p className="form-error">{form.formState.errors.root.message}</p>}
-        <div className="form-actions">{saved&&<span className="saved-note"><Check size={15}/> Изменения сохранены</span>}<Button className="primary-button glass" disabled={save.isPending} data-testid="button-save-profile">{save.isPending?'Сохраняем…':'Сохранить изменения'}</Button></div>
+        <div className="form-actions">{saved&&<span className="saved-note"><Check size={15}/> Изменения сохранены</span>}<Button className="primary-button" disabled={save.isPending} data-testid="button-save-profile">{save.isPending?'Сохраняем…':'Сохранить изменения'}</Button></div>
       </form></Form>
       </section>}
     </main>}
@@ -2044,15 +2038,15 @@ function AccountEditPage() {
 
   return <div className="tg-account-page">
     <div className="tg-account-screen">
-      <header className="tg-account-header glass">
-        <button type="button" className="tg-account-back glass" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-account-back">
+      <header className="tg-account-header">
+        <button type="button" className="tg-account-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-account-back">
           <ArrowLeft size={21}/>
         </button>
         <h1>Аккаунт</h1>
         <button
           type="submit"
           form="tg-account-edit-form"
-          className="tg-account-save glass"
+          className="tg-account-save"
           aria-label="Сохранить"
           title="Сохранить"
           disabled={save.isPending || !profile}
@@ -2062,12 +2056,12 @@ function AccountEditPage() {
         </button>
       </header>
 
-      {query.isLoading ? <div className="loading-panel glass-card glass"><i/><b/><span/></div> : query.isError ? (
+      {query.isLoading ? <div className="loading-panel glass-card"><i/><b/><span/></div> : query.isError ? (
         <StateBlock title="Профиль недоступен" detail="Попробуйте загрузить профиль ещё раз." action="Повторить" onAction={() => query.refetch()}/>
       ) : profile && <form id="tg-account-edit-form" className="tg-account-form" onSubmit={event => void submit(event)}>
         <section className="tg-account-group" aria-labelledby="tg-account-name-label">
           <h2 className="tg-account-section-label" id="tg-account-name-label">Ваше имя</h2>
-          <div className="tg-account-name-card glass">
+          <div className="tg-account-name-card">
             <Input
               id="tg-account-first-name"
               aria-label="Имя"
@@ -2091,7 +2085,7 @@ function AccountEditPage() {
         </section>
         <section className="tg-account-group" aria-labelledby="tg-account-username-label">
           <h2 className="tg-account-section-label" id="tg-account-username-label">Имя пользователя</h2>
-          <div className="tg-account-username-card glass">
+          <div className="tg-account-username-card">
             <span aria-hidden="true">@</span>
             <Input
               id="tg-account-username"
@@ -2109,7 +2103,7 @@ function AccountEditPage() {
         </section>
         <section className="tg-account-group" aria-labelledby="tg-account-bio-label">
           <h2 className="tg-account-section-label" id="tg-account-bio-label">О себе</h2>
-          <div className="tg-account-bio-card glass">
+          <div className="tg-account-bio-card">
             <Textarea
               ref={bioTextareaRef}
               id="tg-account-bio"
@@ -2173,15 +2167,15 @@ function UsernameEditPage() {
 
   return <div className="tg-account-page tg-username-page">
     <div className="tg-account-screen">
-      <header className="tg-account-header glass">
-        <button type="button" className="tg-account-back glass" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-username-back">
+      <header className="tg-account-header">
+        <button type="button" className="tg-account-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-username-back">
           <ArrowLeft size={21}/>
         </button>
         <h1>Имя пользователя</h1>
         <button
           type="submit"
           form="tg-username-edit-form"
-          className="tg-account-save glass"
+          className="tg-account-save"
           aria-label="Сохранить"
           title="Сохранить"
           disabled={save.isPending || !profile}
@@ -2191,12 +2185,12 @@ function UsernameEditPage() {
         </button>
       </header>
 
-      {query.isLoading ? <div className="loading-panel glass-card glass"><i/><b/><span/></div> : query.isError ? (
+      {query.isLoading ? <div className="loading-panel glass-card"><i/><b/><span/></div> : query.isError ? (
         <StateBlock title="Профиль недоступен" detail="Попробуйте загрузить профиль ещё раз." action="Повторить" onAction={() => query.refetch()}/>
       ) : profile && <form id="tg-username-edit-form" className="tg-account-form tg-username-form" onSubmit={event => void submit(event)}>
         <section className="tg-account-group" aria-labelledby="tg-username-section-label">
           <h2 className="tg-account-section-label" id="tg-username-section-label">Задать имя пользователя</h2>
-          <div className="tg-account-username-card glass">
+          <div className="tg-account-username-card">
             <span aria-hidden="true">@</span>
             <Input
               id="tg-profile-username-edit"
@@ -2229,9 +2223,9 @@ function StarsPage() {
   const query = useWallet(user?.id || '');
   const wallet = query.data;
   return <div className="page-content narrow-page"><PageHeader kicker="БЛАГОДАРНОСТЬ В ВАШИХ РУКАХ" title="Звёзды" description="Отправляйте звёзды авторам понравившихся записей."/>
-    {query.isLoading ? <div className="loading-panel glass-card glass"><i/><b/><span/></div> : query.isError ? <StateBlock title="Счёт недоступен" detail="Ваш баланс сохранён. Попробуйте чуть позже." action="Повторить" onAction={()=>query.refetch()}/> : <><section className="balance-card glass-card glass"><div className="balance-decoration"><Star size={32}/></div><div><span className="overline">ВАШ БАЛАНС</span><div className="balance-value">{wallet?.balance ?? 0}<span>звёзд</span></div><p>Благодарите авторов за публикации.</p></div><div className="balance-stamp"><Sparkles size={18}/><span>ВАЖНЫЕ<br/>ОТКЛИКИ</span></div></section>
+    {query.isLoading ? <div className="loading-panel glass-card"><i/><b/><span/></div> : query.isError ? <StateBlock title="Счёт недоступен" detail="Ваш баланс сохранён. Попробуйте чуть позже." action="Повторить" onAction={()=>query.refetch()}/> : <><section className="balance-card glass-card"><div className="balance-decoration"><Star size={32}/></div><div><span className="overline">ВАШ БАЛАНС</span><div className="balance-value">{wallet?.balance ?? 0}<span>звёзд</span></div><p>Благодарите авторов за публикации.</p></div><div className="balance-stamp"><Sparkles size={18}/><span>ВАЖНЫЕ<br/>ОТКЛИКИ</span></div></section>
       <section className="ledger-section"><div className="section-title"><div><span className="overline">НЕДАВНИЕ ОПЕРАЦИИ</span><h2>История звёзд</h2></div><span>{wallet?.transactions.length || 0} записей</span></div>
-        {!wallet?.transactions.length ? <div className="empty-panel glass ledger-empty"><div className="empty-mark"><Wallet size={20}/></div><h2>Операций пока нет</h2><p>Здесь будут отображаться ваши звёзды MonoGram.</p></div> : <div className="ledger-list glass-card glass">{wallet.transactions.map(tx=><div className="ledger-row" key={tx.id} data-testid={`transaction-${tx.id}`}><div className={`ledger-icon ${tx.amount < 0 ? 'spent' : ''}`}>{tx.amount < 0 ? <Send size={16}/> : <Star size={16}/>}</div><div className="ledger-copy"><b>{transactionLabel(tx.reason)}</b><span>{dateLabel(tx.createdAt)}</span></div><strong className={tx.amount < 0 ? 'amount-out' : 'amount-in'}>{tx.amount > 0 ? '+' : ''}{tx.amount}</strong></div>)}</div>}
+        {!wallet?.transactions.length ? <div className="empty-panel ledger-empty"><div className="empty-mark"><Wallet size={20}/></div><h2>Операций пока нет</h2><p>Здесь будут отображаться ваши звёзды MonoGram.</p></div> : <div className="ledger-list glass-card">{wallet.transactions.map(tx=><div className="ledger-row" key={tx.id} data-testid={`transaction-${tx.id}`}><div className={`ledger-icon ${tx.amount < 0 ? 'spent' : ''}`}>{tx.amount < 0 ? <Send size={16}/> : <Star size={16}/>}</div><div className="ledger-copy"><b>{transactionLabel(tx.reason)}</b><span>{dateLabel(tx.createdAt)}</span></div><strong className={tx.amount < 0 ? 'amount-out' : 'amount-in'}>{tx.amount > 0 ? '+' : ''}{tx.amount}</strong></div>)}</div>}
       </section></>}
   </div>;
 }
@@ -2261,25 +2255,25 @@ function GiftShopPage() {
 
   return <main className="gift-shop" aria-label="Магазин подарков" data-testid="gift-shop">
     <div className="gift-shop__content">
-      <header className="gift-shop__header glass">
-        <button type="button" className="glass" onClick={() => setPath('/settings')} aria-label="Закрыть магазин подарков" data-testid="button-gift-shop-close">
+      <header className="gift-shop__header">
+        <button type="button" onClick={() => setPath('/settings')} aria-label="Закрыть магазин подарков" data-testid="button-gift-shop-close">
           <ArrowLeft size={22}/>
         </button>
         <h1>Подарки</h1>
         <span aria-hidden="true"/>
       </header>
 
-      <div className="gift-shop__balance glass" aria-label="Баланс звёзд">
+      <div className="gift-shop__balance" aria-label="Баланс звёзд">
         <span>Баланс</span>
         <strong><Star size={24} fill="currentColor"/>{walletQuery.data?.balance.toLocaleString('ru-RU') ?? (walletQuery.isLoading ? '…' : '—')}</strong>
-        {walletQuery.isError && <button type="button" className="glass" onClick={() => void walletQuery.refetch()} data-testid="button-gift-wallet-retry">Повторить</button>}
+        {walletQuery.isError && <button type="button" onClick={() => void walletQuery.refetch()} data-testid="button-gift-wallet-retry">Повторить</button>}
       </div>
 
-      <section className="gift-shop__intro glass">
+      <section className="gift-shop__intro">
         {profileQuery.data
           ? <Avatar profile={profileQuery.data} size="lg"/>
           : profileQuery.isError
-            ? <button className="gift-shop__avatar-fallback glass" type="button" onClick={() => void profileQuery.refetch()} aria-label="Повторить загрузку профиля">
+            ? <button className="gift-shop__avatar-fallback" type="button" onClick={() => void profileQuery.refetch()} aria-label="Повторить загрузку профиля">
               <Avatar profile={undefined} size="lg"/>
               <span>Не удалось загрузить аватар · Повторить</span>
             </button>
@@ -2291,23 +2285,23 @@ function GiftShopPage() {
 
       {walletQuery.isError && <p className="gift-shop__notice" role="alert">Не удалось обновить баланс из кошелька.</p>}
 
-      <div className="gift-shop__brands glass" role="group" aria-label="Каталог подарков">
-        <button type="button" className="glass" aria-pressed={brand === 'monogram'} onClick={() => setBrand('monogram')} data-testid="gift-brand-monogram">MonoGram</button>
-        <button type="button" className="glass" aria-pressed={brand === 'original'} onClick={() => setBrand('original')} data-testid="gift-brand-original">Оригинал</button>
+      <div className="gift-shop__brands" role="group" aria-label="Каталог подарков">
+        <button type="button" aria-pressed={brand === 'monogram'} onClick={() => setBrand('monogram')} data-testid="gift-brand-monogram">MonoGram</button>
+        <button type="button" aria-pressed={brand === 'original'} onClick={() => setBrand('original')} data-testid="gift-brand-original">Оригинал</button>
       </div>
-      <div className="gift-shop__categories glass" role="group" aria-label="Тип подарка">
-        <button type="button" className="glass" aria-pressed={category === 'all'} onClick={() => setCategory('all')} data-testid="gift-category-all">Все</button>
-        <button type="button" className="glass" aria-pressed={category === 'collectible'} onClick={() => setCategory('collectible')} data-testid="gift-category-collectible">Коллекционные</button>
+      <div className="gift-shop__categories" role="group" aria-label="Тип подарка">
+        <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')} data-testid="gift-category-all">Все</button>
+        <button type="button" aria-pressed={category === 'collectible'} onClick={() => setCategory('collectible')} data-testid="gift-category-collectible">Коллекционные</button>
       </div>
 
       {visibleGifts.length > 0
         ? <section className="gift-shop__grid" aria-label="Список подарков">
-            {visibleGifts.map(gift => <article className="gift-shop__card glass" key={gift.id} data-testid={`gift-${gift.id}`}>
+            {visibleGifts.map(gift => <article className="gift-shop__card" key={gift.id} data-testid={`gift-${gift.id}`}>
               <span className="gift-shop__emoji" role="img" aria-label={gift.name}>{gift.emoji}</span>
               <span className="gift-shop__price"><Star size={23} fill="currentColor"/>{gift.price}</span>
             </article>)}
           </section>
-        : <p className="gift-shop__empty glass">В этой категории пока нет подарков.</p>}
+        : <p className="gift-shop__empty">В этой категории пока нет подарков.</p>}
     </div>
   </main>;
 }
@@ -2344,7 +2338,7 @@ function AdminStarsPage() {
 
   return <div className="page-content narrow-page">
     <PageHeader kicker="УПРАВЛЕНИЕ MONOGRAM" title="Админ-панель" description="Начисление звёзд на баланс пользователя по его числовому ID."/>
-    <form className="glass-card glass settings-card form-stack" onSubmit={event => void submit(event)}>
+    <form className="glass-card settings-card form-stack" onSubmit={event => void submit(event)}>
       <div data-slot="form-item">
         <label htmlFor="admin-user-id">ID пользователя</label>
         <Input
@@ -2374,7 +2368,7 @@ function AdminStarsPage() {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {feedback && <p className="saved-note" role="status">{feedback}</p>}
-      <Button className="primary-button glass" type="submit" disabled={busy || !publicId || !amount} data-testid="button-admin-grant-stars">
+      <Button className="primary-button" type="submit" disabled={busy || !publicId || !amount} data-testid="button-admin-grant-stars">
         {busy ? <><LoaderCircle className="spin" size={16}/> Начисляем…</> : <><Star size={16}/> Выдать звёзды</>}
       </Button>
       <p className="mono-settings-empty">Операция сохраняется в истории звёзд пользователя.</p>
@@ -2408,7 +2402,7 @@ function ContactsPage() {
       title="Контакты"
       description="Найдите человека по имени пользователя или числовому ID."
     />
-    <label className="mono-contact-search glass-card glass">
+    <label className="mono-contact-search glass-card">
       <Search size={18} />
       <input
         aria-label="Поиск контактов"
@@ -2430,7 +2424,7 @@ function ContactsPage() {
             ? <StateBlock title="Никого не нашли" detail="Проверьте имя пользователя или числовой ID." />
             : <div className="mono-contact-list">
               {search.data.map((person) => <button
-                className="mono-contact-result glass-card glass"
+                className="mono-contact-result glass-card"
                 disabled={startConversation.isPending}
                 key={person.id}
                 onClick={() => { void openConversation(person.username || person.publicId); }}
@@ -2622,7 +2616,7 @@ function SettingsPage() {
       <ArrowRight size={17} />
     </>;
     const href = item.href || (item.section ? `/settings/${item.section}` : '/settings');
-    return <Link className="mono-settings-row mono-settings-row--detailed glass" href={href} key={item.testId} data-testid={item.testId}>{content}</Link>;
+    return <Link className="mono-settings-row mono-settings-row--detailed" href={href} key={item.testId} data-testid={item.testId}>{content}</Link>;
   }
 
   const sectionTitles: Record<string, string> = {
@@ -2646,7 +2640,7 @@ function SettingsPage() {
     let content: React.ReactNode;
     switch (section) {
       case 'monogram':
-        content = <section className="mono-settings-panel glass">
+        content = <section className="mono-settings-panel">
           <h2>Основные параметры</h2>
           <SettingsSwitch label="Счётчик непрочитанных" description="Показывать число непрочитанных чатов на вкладке" checked={preferences.showUnreadBadge} onChange={value => updatePreference('showUnreadBadge', value)} testId="switch-unread-badge"/>
         </section>;
@@ -2673,7 +2667,7 @@ function SettingsPage() {
             </div>
             <div className="mono-chat-preview__composer"><span>Сообщение</span><Send size={16}/></div>
           </section>
-          <section className="mono-settings-panel mono-chat-appearance glass">
+          <section className="mono-settings-panel mono-chat-appearance">
             <h2>Внешний вид</h2>
             <label className="mono-settings-range">
               <span><span>Размер текста</span><b>{preferences.chatMessageSize}px</b></span>
@@ -2692,7 +2686,7 @@ function SettingsPage() {
               <h3>Обои</h3>
               <div className="mono-settings-choice-grid" aria-label="Выбор обоев переписки">
                 {chatWallpaperOptions.map(option => <button
-                  className="mono-settings-choice glass"
+                  className="mono-settings-choice"
                   type="button"
                   key={option.value}
                   aria-pressed={preferences.chatWallpaper === option.value}
@@ -2710,7 +2704,7 @@ function SettingsPage() {
                 <h3>Цвет имён</h3>
                 <div className="mono-settings-color-options" aria-label="Цвет имён собеседников">
                   {chatNameColorOptions.map(option => <button
-                    className="mono-settings-color-choice glass"
+                    className="mono-settings-color-choice"
                     type="button"
                     key={option.value}
                     aria-label={option.label}
@@ -2724,7 +2718,7 @@ function SettingsPage() {
                 <h3>Цвет сообщений</h3>
                 <div className="mono-settings-choice-grid mono-settings-accent-grid" aria-label="Цветовая тема исходящих сообщений">
                   {chatAccentOptions.map(option => <button
-                    className="mono-settings-choice glass"
+                    className="mono-settings-choice"
                     type="button"
                     key={option.value}
                     aria-pressed={preferences.chatAccent === option.value}
@@ -2738,18 +2732,18 @@ function SettingsPage() {
               </div>
             </div>
           </section>
-          <section className="mono-settings-panel glass">
+          <section className="mono-settings-panel">
             <h2>Список чатов</h2>
             <SettingsSwitch label="Предпросмотр сообщений" description="Показывать текст последнего сообщения в списке чатов" checked={preferences.showMessagePreviews} onChange={value => updatePreference('showMessagePreviews', value)} testId="switch-message-previews"/>
           </section>
-          <section className="mono-settings-panel glass">
+          <section className="mono-settings-panel">
             <h2>Отправка сообщений</h2>
             <SettingsSwitch label="Отправлять клавишей Enter" description="Enter отправляет сообщение, Shift+Enter создаёт новую строку" checked={preferences.sendMessageOnEnter} onChange={value => updatePreference('sendMessageOnEnter', value)} testId="switch-send-on-enter"/>
           </section>
         </>;
         break;
       case 'privacy':
-        content = <section className="mono-settings-panel glass">
+        content = <section className="mono-settings-panel">
           <h2>Статус в сети</h2>
           <SettingsSwitch label="Показывать статус «в сети»" description="Если выключить, MonoGram перестанет сообщать другим пользователям, что вы в сети" checked={preferences.showOnlineStatus} onChange={value => updatePreference('showOnlineStatus', value)} testId="switch-online-status"/>
           <p className="mono-settings-explainer">Вы по-прежнему сможете видеть статус других пользователей.</p>
@@ -2757,7 +2751,7 @@ function SettingsPage() {
         break;
       case 'notifications':
         content = <>
-          <section className="mono-settings-panel glass">
+          <section className="mono-settings-panel">
             <h2>Новые сообщения</h2>
             <SettingsSwitch label="Уведомления на устройстве" description="Показывать уведомления, когда MonoGram открыт в фоне" checked={notificationEnabled} disabled={!notificationSupported && !preferences.desktopNotifications} onChange={value => void toggleDesktopNotifications(value)} testId="switch-desktop-notifications"/>
             <SettingsSwitch label="Показывать текст сообщения" description="Иначе в уведомлении будет только надпись «Новое сообщение»" checked={preferences.showNotificationText} disabled={!notificationEnabled} onChange={value => updatePreference('showNotificationText', value)} testId="switch-notification-text"/>
@@ -2767,35 +2761,35 @@ function SettingsPage() {
         </>;
         break;
       case 'data':
-        content = <section className="mono-settings-panel glass">
+        content = <section className="mono-settings-panel">
           <h2>Память приложения</h2>
           <div className="mono-settings-stat"><span>Локальные настройки и отметки прочтения</span><b>{localBytes === null ? 'Недоступно' : formatBytes(localBytes)}</b></div>
           <div className="mono-settings-stat"><span>Данные в текущем кеше</span><b>{activeQueries} запросов</b></div>
           <p className="mono-settings-explainer">Очистка удалит только временный кеш. Сообщения и профиль останутся на сервере; экран загрузит их снова при следующем открытии.</p>
           {!confirmCacheClear
-            ? <button className="primary-button glass mono-settings-action" type="button" onClick={() => { setFeedback(''); setConfirmCacheClear(true); }} data-testid="button-clear-cache">Очистить временный кеш</button>
-            : <div className="mono-settings-confirm glass" role="group" aria-label="Подтверждение очистки кеша">
+            ? <button className="primary-button mono-settings-action" type="button" onClick={() => { setFeedback(''); setConfirmCacheClear(true); }} data-testid="button-clear-cache">Очистить временный кеш</button>
+            : <div className="mono-settings-confirm" role="group" aria-label="Подтверждение очистки кеша">
               <span>Очистить загруженные данные приложения?</span>
-              <button className="primary-button glass" type="button" onClick={() => { void client.resetQueries().then(() => { setConfirmCacheClear(false); setFeedback('Временный кеш сброшен. Данные загрузятся заново.'); }); }} data-testid="button-confirm-clear-cache">Очистить</button>
-              <button className="outline-button glass" type="button" onClick={() => setConfirmCacheClear(false)}>Отмена</button>
+              <button className="primary-button" type="button" onClick={() => { void client.resetQueries().then(() => { setConfirmCacheClear(false); setFeedback('Временный кеш сброшен. Данные загрузятся заново.'); }); }} data-testid="button-confirm-clear-cache">Очистить</button>
+              <button className="outline-button" type="button" onClick={() => setConfirmCacheClear(false)}>Отмена</button>
             </div>}
           {feedback && <p className="mono-settings-feedback" role="status">{feedback}</p>}
         </section>;
         break;
       case 'devices':
-        content = <section className="mono-settings-panel glass">
+        content = <section className="mono-settings-panel">
           <h2>Активный сеанс</h2>
-          <div className="mono-device-card glass">
+          <div className="mono-device-card">
             <span className="mono-settings-icon"><Laptop size={19}/></span>
             <span><b>{currentDeviceLabel()}</b><small>Текущий сеанс · активен сейчас</small></span>
           </div>
           <p className="mono-settings-explainer">Список других устройств не ведётся. Выход ниже завершит сеанс только на этом устройстве.</p>
-          <button className="outline-button glass mono-settings-action" type="button" onClick={() => void logout()} data-testid="button-signout-device"><LogOut size={16}/> Выйти на этом устройстве</button>
+          <button className="outline-button mono-settings-action" type="button" onClick={() => void logout()} data-testid="button-signout-device"><LogOut size={16}/> Выйти на этом устройстве</button>
           {error && <p className="mono-contact-error" role="alert">{error}</p>}
         </section>;
         break;
       case 'language':
-        content = <section className="mono-settings-panel glass">
+        content = <section className="mono-settings-panel">
           <h2>Язык интерфейса</h2>
           <div className="mono-language-option" aria-current="true">
             <span><b>Русский</b><small>Текущий язык MonoGram</small></span><Check size={19}/>
@@ -2804,21 +2798,21 @@ function SettingsPage() {
         </section>;
         break;
       case 'premium':
-        content = <section className="mono-settings-feature-screen glass"><span className="mono-settings-feature-icon"><Crown size={25}/></span><h2>Telegram Premium</h2><p>Экран Premium сохранён, как вы просили. Покупка подписки в MonoGram не подключена.</p></section>;
+        content = <section className="mono-settings-feature-screen"><span className="mono-settings-feature-icon"><Crown size={25}/></span><h2>Telegram Premium</h2><p>Экран Premium сохранён, как вы просили. Покупка подписки в MonoGram не подключена.</p></section>;
         break;
       case 'gram':
-        content = <section className="mono-settings-feature-screen glass"><span className="mono-settings-feature-icon"><Sparkles size={25}/></span><h2>Заработанные GRAM</h2><p>Здесь будет отображаться история начислений. Сейчас в MonoGram нет программы начисления GRAM.</p></section>;
+        content = <section className="mono-settings-feature-screen"><span className="mono-settings-feature-icon"><Sparkles size={25}/></span><h2>Заработанные GRAM</h2><p>Здесь будет отображаться история начислений. Сейчас в MonoGram нет программы начисления GRAM.</p></section>;
         break;
       case 'gift':
-        content = <section className="mono-settings-feature-screen glass"><span className="mono-settings-feature-icon"><Gift size={25}/></span><h2>Подарки</h2><p>Откройте каталог, чтобы посмотреть доступные подарки.</p><button className="primary-button glass" type="button" onClick={() => setPath('/gifts')}>Открыть магазин</button></section>;
+        content = <section className="mono-settings-feature-screen"><span className="mono-settings-feature-icon"><Gift size={25}/></span><h2>Подарки</h2><p>Откройте каталог, чтобы посмотреть доступные подарки.</p><button className="primary-button" type="button" onClick={() => setPath('/gifts')}>Открыть магазин</button></section>;
         break;
       default:
         content = <StateBlock title="Раздел не найден" detail="Вернитесь к списку настроек." action="К настройкам" onAction={() => setPath('/settings')}/>;
     }
 
     return <div className={`page-content mono-page mono-settings-detail-page ${section === 'chats' ? 'mono-settings-detail-content--chats' : ''}`}>
-      <header className="mono-screen-header glass mono-settings-detail-header">
-        <button type="button" className="glass" onClick={() => setPath('/settings')} aria-label="Назад к настройкам"><ArrowLeft size={21}/></button>
+      <header className="mono-screen-header mono-settings-detail-header">
+        <button type="button" onClick={() => setPath('/settings')} aria-label="Назад к настройкам"><ArrowLeft size={21}/></button>
         <h1>{sectionTitles[section] || 'Настройки'}</h1>
         <span aria-hidden="true"/>
       </header>
@@ -2839,13 +2833,13 @@ function SettingsPage() {
         if (file) void selectSettingsAvatar(file);
       }}
     />
-    <header className="mono-screen-header glass">
+    <header className="mono-screen-header">
       <span className="mono-screen-header-spacer" aria-hidden="true"/>
       <h1>Настройки</h1>
       <div className="mono-screen-header-actions" ref={settingsMenuRef}>
-        <button type="button" className="glass" aria-label="Поиск настроек" title="Поиск настроек" aria-expanded={searchOpen} onClick={() => { setSearchOpen(value => !value); setMenuOpen(false); if (searchOpen) setSearchTerm(''); }} data-testid="button-settings-search"><Search size={21}/></button>
-        <button type="button" className="glass" aria-label="Дополнительные действия" title="Дополнительные действия" aria-expanded={menuOpen} onClick={() => { setMenuOpen(value => !value); setSearchOpen(false); }} data-testid="button-settings-menu"><MoreVertical size={21}/></button>
-        {menuOpen && <div className="mono-screen-menu glass" role="menu">
+        <button type="button" aria-label="Поиск настроек" title="Поиск настроек" aria-expanded={searchOpen} onClick={() => { setSearchOpen(value => !value); setMenuOpen(false); if (searchOpen) setSearchTerm(''); }} data-testid="button-settings-search"><Search size={21}/></button>
+        <button type="button" aria-label="Дополнительные действия" title="Дополнительные действия" aria-expanded={menuOpen} onClick={() => { setMenuOpen(value => !value); setSearchOpen(false); }} data-testid="button-settings-menu"><MoreVertical size={21}/></button>
+        {menuOpen && <div className="mono-screen-menu" role="menu">
           <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setPath('/profile'); }}>Профиль</button>
           <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void logout(); }}>Выйти из аккаунта</button>
         </div>}
@@ -2857,7 +2851,7 @@ function SettingsPage() {
           <Avatar profile={displayedProfile} size="lg"/>
         </button>
         <button
-          className="mono-settings-camera glass"
+          className="mono-settings-camera"
           type="button"
           onClick={() => avatarInputRef.current?.click()}
           disabled={uploadingAvatar}
@@ -2871,26 +2865,26 @@ function SettingsPage() {
       <span>{formatPhone(user?.phone)} · ID {profile?.publicId || '—'}</span>
       {avatarError && <p className="form-error" role="alert">{avatarError}</p>}
     </section>
-    {searchOpen && <label className="mono-settings-search glass">
+    {searchOpen && <label className="mono-settings-search">
       <Search size={17} aria-hidden="true"/>
       <input aria-label="Поиск по настройкам" placeholder="Поиск настроек" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} autoComplete="off"/>
       {searchTerm && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchTerm('')}><X size={16}/></button>}
     </label>}
     {visibleSettingsRows.length > 0 && <section className="mono-settings-group" aria-label="Настройки приложения">
-      <Link className="mono-settings-brand-row glass" href="/settings/monogram">
+      <Link className="mono-settings-brand-row" href="/settings/monogram">
         <span className="mono-settings-icon"><MessageCircle size={19}/></span>
         <span><b>Настройки MonoGram</b><small>Основные параметры приложения</small></span>
         <ArrowRight size={17}/>
       </Link>
-      <div className="mono-settings-list glass">{visibleSettingsRows.map(renderRow)}</div>
+      <div className="mono-settings-list">{visibleSettingsRows.map(renderRow)}</div>
     </section>}
     {visibleMoneyRows.length > 0 && <section className="mono-settings-money" aria-label="Деньги и сервисы">
-      {matches('Деньги баланс звёзды покупки') && <Link className="mono-settings-brand-row glass mono-settings-money-heading" href="/stars">
+      {matches('Деньги баланс звёзды покупки') && <Link className="mono-settings-brand-row mono-settings-money-heading" href="/stars">
         <span className="mono-settings-icon"><Wallet size={19}/></span>
         <span><b>Деньги</b><small>Баланс MonoGram</small></span>
         <ArrowRight size={17}/>
       </Link>}
-      <div className="mono-settings-list glass">{visibleMoneyRows.map(renderRow)}</div>
+      <div className="mono-settings-list">{visibleMoneyRows.map(renderRow)}</div>
     </section>}
     {!visibleSettingsRows.length && !visibleMoneyRows.length && <p className="mono-settings-empty">Ничего не найдено</p>}
     {error && <p className="mono-contact-error" role="alert">{error}</p>}
