@@ -570,7 +570,7 @@ function AuthScreen() {
     <div className="mono-auth__glow mono-auth__glow--top" aria-hidden="true" />
     <div className="mono-auth__glow mono-auth__glow--bottom" aria-hidden="true" />
     <div className="mono-auth__shell">
-      <section className="mono-auth__card glass" aria-labelledby="mono-auth-title">
+      <section className="mono-auth__card" aria-labelledby="mono-auth-title">
         <a className="mono-auth__mobile-brand" href="/" aria-label="MonoGram — главная">
           <span className="mono-auth__brand-icon"><MessageCircle size={20} strokeWidth={2.2} /></span>
           <span>MonoGram</span>
@@ -662,7 +662,7 @@ function AuthScreen() {
               ? <><LoaderCircle className="spin" size={17} /> Проверяем</>
               : <>Подтвердить <Check size={17} /></>}
           </Button>
-          <button className="mono-auth__back glass" type="button" onClick={() => { setError(''); setStep('phone'); }} data-testid="button-edit-phone">
+          <button className="mono-auth__back" type="button" onClick={() => { setError(''); setStep('phone'); }} data-testid="button-edit-phone">
             <ArrowLeft size={15} /> Изменить номер
           </button>
         </form>}
@@ -685,7 +685,7 @@ function Navigation({ profile, hidden = false, unreadChatsCount = 0, showUnreadB
     { href: '/settings', label: 'Настройки', testId: 'settings', icon: Settings2 },
     { href: '/profile', label: 'Профиль', testId: 'my-profile', icon: UserRound },
   ];
-  return <nav className={`mono-tabbar glass glass-surface ${hidden ? 'mono-tabbar--hidden' : ''}`} aria-label="Главная навигация">
+  return <nav className={`mono-tabbar glass-surface ${hidden ? 'mono-tabbar--hidden' : ''}`} aria-label="Главная навигация">
     {links.map(({ href, label, testId, icon: Icon }) => {
       const active = href === '/'
         ? path === '/' || path.startsWith('/chat/')
@@ -1313,11 +1313,11 @@ function ChatWorkspace() {
   return <div className={`chat-layout ${id ? 'chat-open' : ''}`}>
     <aside className="chat-sidebar">
       <div className="chat-sidebar-top">
-        <header className="chat-sidebar-head glass">
+        <header className="chat-sidebar-head">
           <h1>Чаты</h1>
           <div className="chat-header-actions" ref={chatMenuRef}>
             <button
-              className="chat-menu-button glass"
+              className="chat-menu-button"
               type="button"
               onClick={() => {
                 setSearchHidden(false);
@@ -1330,7 +1330,7 @@ function ChatWorkspace() {
               <Search size={21}/>
             </button>
             <button
-              className="chat-menu-button glass"
+              className="chat-menu-button"
               type="button"
               onClick={() => setShowChatMenu(value => !value)}
               title="Меню чатов"
@@ -1354,7 +1354,7 @@ function ChatWorkspace() {
           </div>
         </header>
         <div className={`chat-search-shell${searchHidden ? ' chat-search-shell--hidden' : ''}`}>
-          <div className="search-control chat-search glass glass-surface">
+          <div className="search-control chat-search glass-surface">
             <Search size={17} aria-hidden="true" />
             <input aria-label="Поиск чатов и пользователей" value={search} onChange={e => { setSearch(e.target.value); setStartError(''); }} placeholder="Поиск чатов" data-testid="input-chat-search" />
             {search && <button onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={16} /></button>}
@@ -1369,7 +1369,7 @@ function ChatWorkspace() {
             const lastMessage = chat.lastMessage;
             const isOwnMessage = lastMessage?.authorId === user?.id;
             const isRead = lastMessage?.isRead === true || Boolean(lastMessage?.readAt);
-            return <button className={`conversation-row glass ${id === chat.id ? 'row-selected' : ''}`} key={chat.id} onClick={() => { markRead(chat.id); setPath(`/chat/${encodeURIComponent(chat.id)}`); }} data-testid={`conversation-${chat.id}`}>
+            return <button className={`conversation-row ${id === chat.id ? 'row-selected' : ''}`} key={chat.id} onClick={() => { markRead(chat.id); setPath(`/chat/${encodeURIComponent(chat.id)}`); }} data-testid={`conversation-${chat.id}`}>
               <span className="conversation-avatar">
                 <Avatar profile={chat.person} />
                 {isUserOnline(chat.person.lastSeen) && <span className="presence-dot" aria-label="В сети" title="В сети" />}
@@ -1398,7 +1398,7 @@ function ChatWorkspace() {
           {chatSearchReady && chatUserSearch.isError && <StateBlock title="Поиск пользователей недоступен" detail="Проверьте подключение и попробуйте снова." action="Повторить" onAction={() => { void chatUserSearch.refetch(); }} />}
           {chatUserResults.map(person => <button
             type="button"
-            className="conversation-row glass"
+            className="conversation-row"
             key={`user-${person.id}`}
             onClick={() => void beginChat(person.username || person.publicId)}
             disabled={startConversation.isPending}
@@ -1428,12 +1428,12 @@ function ChatWorkspace() {
     </aside>
     <section className="chat-stage">
       {current ? <>
-         <header className="chat-topbar glass glass-surface" ref={conversationDetailsRef}>
-          <button className="mobile-back glass" onClick={() => setPath('/')} aria-label="Назад к перепискам" data-testid="button-back-chats"><ArrowLeft size={19}/></button>
+         <header className="chat-topbar glass-surface" ref={conversationDetailsRef}>
+          <button className="mobile-back" onClick={() => setPath('/')} aria-label="Назад к перепискам" data-testid="button-back-chats"><ArrowLeft size={19}/></button>
           <div className="chat-topbar-center">
             <div className="chat-top-person"><b>{current.person.displayName}</b><span className={peerIsTyping ? 'chat-typing-status' : isUserOnline(current.person.lastSeen) ? 'presence-online' : ''}>{peerIsTyping ? 'печатает…' : userPresenceLabel(current.person.lastSeen)}</span></div>
           </div>
-          <button className="quiet-icon chat-top-avatar glass" onClick={() => setShowConversationDetails(value => !value)} aria-label="Информация о собеседнике" aria-expanded={showConversationDetails} data-testid="button-conversation-options"><Avatar profile={current.person} size="sm"/></button>
+          <button className="quiet-icon chat-top-avatar" onClick={() => setShowConversationDetails(value => !value)} aria-label="Информация о собеседнике" aria-expanded={showConversationDetails} data-testid="button-conversation-options"><Avatar profile={current.person} size="sm"/></button>
           {showConversationDetails && <div className="conversation-details">
             <b>{current.person.displayName}</b><span>{profileIdentifier(current.person)}</span>
             {current.person.bio && <p>{current.person.bio}</p>}
@@ -1474,7 +1474,7 @@ function ChatWorkspace() {
             onImageLoaded={handleMessageImageLoaded}
           />)}</div>}
         </div>
-         <form className={`composer glass ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
+         <form className={`composer ${pendingImages.length ? 'composer--with-image' : ''} ${replyTarget ? 'composer--with-reply' : ''}`} onSubmit={send}>
            {replyTarget && <div className="composer-reply-preview">
              <span><b>Ответ {replyTarget.authorName}</b><small>{replyTarget.content || (messageImageUrls(replyTarget).length ? 'Фото' : 'Сообщение')}</small></span>
              <button type="button" aria-label="Отменить ответ" onClick={() => setReplyTarget(null)}><X size={16}/></button>
@@ -1493,7 +1493,7 @@ function ChatWorkspace() {
               <textarea ref={composerInputRef} aria-label="Текст сообщения" value={draft} onChange={e => updateDraft(e.currentTarget.value)} onBlur={() => stopTyping()} onKeyDown={e => { if (preferences.sendMessageOnEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder={pendingImages.length ? 'Подпись к фото…' : 'Напишите сообщение…'} maxLength={4000} rows={1} data-testid="input-message" />
               <span className="composer-count">{draft.length ? `${draft.length}/4000` : preferences.sendMessageOnEnter ? 'Ввод — отправить' : 'Ввод — новая строка'}</span>
               <button
-                className={`send-circle glass ${draft.trim() || pendingImages.length ? 'send-circle--ready' : 'send-circle--microphone'}`}
+                className={`send-circle ${draft.trim() || pendingImages.length ? 'send-circle--ready' : 'send-circle--microphone'}`}
                 type={draft.trim() || pendingImages.length ? 'submit' : 'button'}
                 disabled={(!draft.trim() && pendingImages.length === 0) || sendMessage.isPending || uploadingImage}
                 aria-label={draft.trim() || pendingImages.length ? 'Отправить сообщение' : 'Голосовые сообщения недоступны'}
@@ -1514,7 +1514,7 @@ function ChatWorkspace() {
         <p>Чтобы начать общение, нажмите на значок в правом нижнем углу</p>
       </div>}
     </section>
-    <button className="chat-compose-fab glass" type="button" onClick={() => setNewChat(true)} aria-label="Написать сообщение" title="Новое сообщение" data-testid="button-new-chat">
+    <button className="chat-compose-fab" type="button" onClick={() => setNewChat(true)} aria-label="Написать сообщение" title="Новое сообщение" data-testid="button-new-chat">
       <PenLine size={22} />
     </button>
     {messageMenuId && selectedMenuMessage && typeof document !== 'undefined' && createPortal(
@@ -1576,7 +1576,7 @@ function ChatWorkspace() {
       >
         <section
           ref={forwardSheetRef}
-          className="message-forward-sheet glass"
+          className="message-forward-sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby="message-forward-title"
@@ -1600,7 +1600,7 @@ function ChatWorkspace() {
             <span>{forwardTarget.content || (messageImageUrls(forwardTarget).length ? 'Фото' : 'Сообщение')}</span>
           </div>
           {forwardError && <p className="message-forward-error" role="alert">{forwardError}</p>}
-          <label className="message-forward-search glass">
+          <label className="message-forward-search">
             <Search size={17}/>
             <input
               type="search"
@@ -1671,7 +1671,7 @@ function StateBlock({ title, detail, action, onAction }: { title: string; detail
 }
 
 function PageHeader({ kicker, title, description, action }: { kicker: string; title: string; description: string; action?: React.ReactNode }) {
-  return <header className="page-header glass glass-surface"><div><span className="overline">{kicker}</span><h1>{title}</h1><p>{description}</p></div>{action}</header>;
+  return <header className="page-header glass-surface"><div><span className="overline">{kicker}</span><h1>{title}</h1><p>{description}</p></div>{action}</header>;
 }
 
 function ChannelsPage() {
@@ -2038,7 +2038,7 @@ function AccountEditPage() {
 
   return <div className="tg-account-page">
     <div className="tg-account-screen">
-      <header className="tg-account-header glass">
+      <header className="tg-account-header">
         <button type="button" className="tg-account-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-account-back">
           <ArrowLeft size={21}/>
         </button>
@@ -2167,7 +2167,7 @@ function UsernameEditPage() {
 
   return <div className="tg-account-page tg-username-page">
     <div className="tg-account-screen">
-      <header className="tg-account-header glass">
+      <header className="tg-account-header">
         <button type="button" className="tg-account-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль" data-testid="button-username-back">
           <ArrowLeft size={21}/>
         </button>
@@ -2811,7 +2811,7 @@ function SettingsPage() {
     }
 
     return <div className={`page-content mono-page mono-settings-detail-page ${section === 'chats' ? 'mono-settings-detail-content--chats' : ''}`}>
-      <header className="mono-screen-header glass mono-settings-detail-header">
+      <header className="mono-screen-header mono-settings-detail-header">
         <button type="button" onClick={() => setPath('/settings')} aria-label="Назад к настройкам"><ArrowLeft size={21}/></button>
         <h1>{sectionTitles[section] || 'Настройки'}</h1>
         <span aria-hidden="true"/>
@@ -2833,7 +2833,7 @@ function SettingsPage() {
         if (file) void selectSettingsAvatar(file);
       }}
     />
-    <header className="mono-screen-header glass">
+    <header className="mono-screen-header">
       <span className="mono-screen-header-spacer" aria-hidden="true"/>
       <h1>Настройки</h1>
       <div className="mono-screen-header-actions" ref={settingsMenuRef}>
