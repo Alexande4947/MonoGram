@@ -16,6 +16,20 @@ type ProfileRow = {
   last_seen: string | null;
 };
 
+type CollectibleUsername = {
+  id: string;
+  username: string;
+  price: number;
+  purchasedAt: string;
+};
+
+type CollectibleCard = CollectibleUsername & {
+  ownerId: string;
+  ownerName: string;
+  ownerUsername: string | null;
+  ownerAvatarUrl: string | null;
+};
+
 const router: IRouter = Router();
 const profileFields = 'id, public_id, username, display_name, bio, avatar_url, last_seen';
 const imageMessagePrefix = 'MONOGRAM_IMAGE_V1:';
@@ -51,7 +65,7 @@ function escapeLikePattern(value: string) {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
-function toProfile(row: ProfileRow) {
+function toProfile(row: ProfileRow, collectibleUsernames: CollectibleUsername[] = []) {
   return {
     id: row.id,
     publicId: String(row.public_id),
@@ -60,7 +74,23 @@ function toProfile(row: ProfileRow) {
     bio: row.bio ?? '',
     avatarUrl: row.avatar_url,
     lastSeen: row.last_seen,
+    collectibleUsernames,
   };
+}
+
+async function getCollectibleUsernames(ownerId: string): Promise<CollectibleUsername[]> {
+  const { data, error } = await supabaseAdmin
+    .from('collectible_usernames')
+    .select('id, username, price, purchased_at')
+    .eq('owner_id', ownerId)
+    .order('purchased_at', { ascending: true });
+  checkError(error);
+  return (data ?? []).map(row => ({
+    id: row.id,
+    username: row.username,
+    price: Number(row.price),
+    purchasedAt: row.purchased_at,
+  }));
 }
 
 function decodeMessageContent(value: string) {
@@ -193,13 +223,15 @@ router.post('/uploads/request-url', handleRoute(async (req, res) => {
 }));
 
 router.get('/profile', handleRoute(async (req, res) => {
+  const id = userId(req);
   const { data, error } = await supabaseAdmin
     .from('profiles')
     .select(profileFields)
-    .eq('id', userId(req))
+    .eq('id', id)
     .single();
   checkError(error);
-  res.json(toProfile(data as ProfileRow));
+  const collectibles = await getCollectibleUsernames(id);
+  res.json(toProfile(data as ProfileRow, collectibles));
 }));
 
 router.post('/profile/avatar', handleRoute(async (req, res) => {
@@ -228,7 +260,7 @@ router.post('/profile/avatar', handleRoute(async (req, res) => {
     .select(profileFields)
     .single();
   checkError(error);
-  res.json(toProfile(data as ProfileRow));
+  res.json(toProfile(data as ProfileRow, await getCollectibleUsernames(id)));
 }));
 
 router.patch('/profile', handleRoute(async (req, res) => {
@@ -250,7 +282,7 @@ router.patch('/profile', handleRoute(async (req, res) => {
     .single();
   if (error?.code === '23505') throw apiError('Это имя пользователя уже занято.', 409);
   checkError(error);
-  res.json(toProfile(data as ProfileRow));
+  res.json(toProfile(data as ProfileRow, await getCollectibleUsernames(id)));
 }));
 
 router.get('/search', handleRoute(async (req, res) => {
@@ -317,6 +349,119 @@ router.get('/search', handleRoute(async (req, res) => {
     || (left.username || '').localeCompare(right.username || '', 'ru')
   ));
   res.json(orderedMatches.slice(0, 100).map(row => toProfile(row)));
+}));
+
+router.get('/collectible-usernames/:username', handleRoute(async (req, res) => {
+  const username = String(req.params.username || '').toLowerCase().replace(/^@/, '').trim();
+  if (!/^[a-z][a-z0-9_]{2,31}$/.test(username)) throw apiError('Некорректное имя коллекционного юзернейма.');
+
+  const { data, error } = await supabaseAdmin
+    .from('collectible_usernames')
+    .select('id, username, price, purchased_at, owner_id, owner:profiles!collectible_usernames_owner_id_fkey(id, public_id, username, display_name, avatar_url)')
+    .eq('username', username)
+    .maybeSingle();
+  checkError(error);
+  if (!data) throw apiError('Коллекционный юзернейм не найден.', 404);
+
+  const owner = data.owner as unknown as {
+    id: string;
+    public_id: number | string;
+    username: string | null;
+    display_name: string;
+    avatar_url: string | null;
+  } | null;
+  if (!owner) throw apiError('Владелец юзернейма не найден.', 404);
+
+  res.json({
+    id: data.id,
+    username: data.username,
+    price: Number(data.price),
+    purchasedAt: data.purchased_at,
+    ownerId: owner.id,
+    ownerName: owner.display_name,
+    ownerUsername: owner.username,
+    ownerAvatarUrl: owner.avatar_url,
+  } satisfies CollectibleCard);
+}));
+
+router.get('/admin/collectible-usernames', handleRoute(async (req, res) => {
+  const phone = req.demoIdentity?.phone;
+  if (!phone || !isAdminPhone(phone)) throw apiError('Доступно только администратору.', 403);
+
+  const { data, error } = await supabaseAdmin
+    .from('collectible_usernames')
+    .select('id, username, price, purchased_at, owner_id, owner:profiles!collectible_usernames_owner_id_fkey(id, public_id, username, display_name, avatar_url)')
+    .order('purchased_at', { ascending: false });
+  checkError(error);
+
+  res.json((data ?? []).map(row => {
+    const owner = row.owner as unknown as {
+      public_id: number | string;
+      username: string | null;
+      display_name: string;
+    } | null;
+    return {
+      id: row.id,
+      username: row.username,
+      price: Number(row.price),
+      purchasedAt: row.purchased_at,
+      ownerId: row.owner_id,
+      ownerPublicId: owner ? String(owner.public_id) : '',
+      ownerName: owner?.display_name || 'Пользователь',
+      ownerUsername: owner?.username || null,
+    };
+  }));
+}));
+
+router.post('/admin/collectible-usernames', handleRoute(async (req, res) => {
+  const phone = req.demoIdentity?.phone;
+  if (!phone || !isAdminPhone(phone)) throw apiError('Доступно только администратору.', 403);
+
+  const username = typeof req.body?.username === 'string'
+    ? req.body.username.trim().toLowerCase().replace(/^@/, '')
+    : '';
+  const user = typeof req.body?.user === 'string' ? req.body.user.trim().replace(/^@/, '').toLowerCase() : '';
+  const price = Number(req.body?.price);
+  const purchasedAt = typeof req.body?.purchasedAt === 'string' ? req.body.purchasedAt : '';
+
+  if (!/^[a-z][a-z0-9_]{2,31}$/.test(username)) throw apiError('Введите корректный коллекционный юзернейм.');
+  if (!user) throw apiError('Введите пользователя.');
+  if (!Number.isFinite(price) || price < 0) throw apiError('Введите корректную цену.');
+  if (!purchasedAt || Number.isNaN(Date.parse(purchasedAt))) throw apiError('Введите корректную дату приобретения.');
+
+  let ownerQuery = supabaseAdmin.from('profiles').select('id').limit(1);
+  if (/^\d+$/.test(user)) ownerQuery = ownerQuery.eq('public_id', Number(user));
+  else ownerQuery = ownerQuery.eq('username', user);
+  const ownerResult = await ownerQuery.maybeSingle();
+  checkError(ownerResult.error);
+  if (!ownerResult.data) throw apiError('Пользователь не найден.', 404);
+
+  const { data, error } = await supabaseAdmin
+    .from('collectible_usernames')
+    .insert({
+      owner_id: ownerResult.data.id,
+      username,
+      price,
+      purchased_at: new Date(purchasedAt).toISOString(),
+    })
+    .select('id')
+    .single();
+  if (error?.code === '23505') throw apiError('Этот коллекционный юзернейм уже выдан.', 409);
+  checkError(error);
+  if (!data) throw apiError('Не удалось создать коллекционный юзернейм.');
+  res.status(201).json({ id: data.id });
+}));
+
+router.delete('/admin/collectible-usernames/:id', handleRoute(async (req, res) => {
+  const phone = req.demoIdentity?.phone;
+  if (!phone || !isAdminPhone(phone)) throw apiError('Доступно только администратору.', 403);
+
+  const { error } = await supabaseAdmin
+    .from('collectible_usernames')
+    .delete()
+    .eq('id', req.params.id);
+  checkError(error);
+  res.status(204).send();
 }));
 
 router.post('/admin/stars', handleRoute(async (req, res) => {
