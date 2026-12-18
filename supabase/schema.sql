@@ -157,6 +157,19 @@ create table if not exists public.star_reactions (
   primary key (post_id, user_id)
 );
 
+create table if not exists public.collectible_usernames (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  username text not null unique,
+  price numeric(12,2) not null check (price >= 0),
+  purchased_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  constraint collectible_usernames_format check (username ~ '^[a-z][a-z0-9_]{2,31}$')
+);
+
+create index if not exists collectible_usernames_owner_idx
+  on public.collectible_usernames(owner_id, purchased_at desc);
+
 create or replace function public.is_current_dm_member(target_conversation_id uuid)
 returns boolean
 language sql
@@ -391,6 +404,7 @@ alter table public.channel_members enable row level security;
 alter table public.channel_posts enable row level security;
 alter table public.star_transactions enable row level security;
 alter table public.star_reactions enable row level security;
+alter table public.collectible_usernames enable row level security;
 create index if not exists profiles_last_seen_idx on public.profiles(last_seen desc);
 
 drop policy if exists profiles_authenticated_read on public.profiles;
@@ -406,6 +420,10 @@ create policy wallets_owner_read on public.star_wallets
 drop policy if exists transactions_owner_read on public.star_transactions;
 create policy transactions_owner_read on public.star_transactions
   for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists collectible_usernames_authenticated_read on public.collectible_usernames;
+create policy collectible_usernames_authenticated_read on public.collectible_usernames
+  for select to authenticated using (true);
 
 drop policy if exists dm_conversations_member_read on public.dm_conversations;
 create policy dm_conversations_member_read on public.dm_conversations
@@ -454,6 +472,7 @@ create policy star_reactions_channel_read on public.star_reactions
   );
 
 grant select, update on public.profiles to authenticated;
+grant select on public.collectible_usernames to authenticated;
 grant select on public.star_wallets, public.star_transactions to authenticated;
 grant select on public.dm_conversations, public.dm_members, public.dm_messages to authenticated;
 grant insert on public.dm_messages to authenticated;

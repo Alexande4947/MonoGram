@@ -7,7 +7,7 @@ import { messengerKeys, useChats, useChannels, useCreateChannel, useCreatePost, 
 import { usePresence } from '@/hooks/use-presence';
 import { useChatReadState } from '@/hooks/use-chat-read-state';
 import { useUserPreferences, type ChatAccent, type ChatNameColor, type ChatWallpaper } from '@/hooks/use-user-preferences';
-import { deleteConversation, deleteMessage, forwardMessage, setTypingStatus, uploadMessagePhoto, type Channel, type ChannelPost, type Conversation, type DirectMessage, type Profile } from '@/lib/messenger';
+import { deleteConversation, deleteMessage, forwardMessage, setTypingStatus, uploadMessagePhoto, type Channel, type ChannelPost, type CollectibleUsernameCard, type Conversation, type DirectMessage, type Profile } from '@/lib/messenger';
 import { apiBlobRequest, apiRequest } from '@/lib/api';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -1944,6 +1944,15 @@ function ProfilePage() {
             </button>
           </div>}
         </div>
+        {profile?.collectibleUsernames?.length ? <div className="tg-profile-collectible-row">
+          <span>а также</span>{' '}
+          {profile.collectibleUsernames.map((item, index) => (
+            <span key={item.id}>
+              {index > 0 ? ', ' : ''}
+              <Link href={`/collectible/${encodeURIComponent(item.username)}`} className="tg-profile-collectible-link">@{item.username}</Link>
+            </span>
+          ))}
+        </div> : null}
       </section>
       {bioNotice && <p className="tg-profile-bio-notice" role="status">{bioNotice}</p>}
       {usernameNotice && <p className="tg-profile-username-notice" role="status">{usernameNotice}</p>}
@@ -2306,6 +2315,58 @@ function GiftShopPage() {
   </main>;
 }
 
+function CollectibleUsernamePage() {
+  const params = useParams<{ username: string }>();
+  const [, setPath] = useLocation();
+  const [card, setCard] = useState<CollectibleUsernameCard | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    apiRequest<CollectibleUsernameCard>(`/api/messenger/collectible-usernames/${encodeURIComponent(params.username)}`)
+      .then(value => { if (active) setCard(value); })
+      .catch(cause => { if (active) setError(userError(cause, 'Не удалось загрузить юзернейм.')); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [params.username]);
+
+  async function copyLink() {
+    if (!card) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/collectible/${encodeURIComponent(card.username)}`);
+      setCopied('Ссылка скопирована');
+    } catch {
+      setCopied('Не удалось скопировать ссылку');
+    }
+  }
+
+  if (loading) return <div className="collectible-page"><div className="collectible-card glass-card"><LoaderCircle className="spin" size={30}/></div></div>;
+  if (error || !card) return <div className="collectible-page"><div className="collectible-card glass-card"><StateBlock title="Юзернейм недоступен" detail={error || 'Коллекционный юзернейм не найден.'}/></div></div>;
+
+  const purchasedDate = format(new Date(card.purchasedAt), 'd MMM yyyy, HH:mm', { locale: ru });
+  return <div className="collectible-page">
+    <div className="collectible-card glass-card">
+      <button type="button" className="collectible-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль"><ArrowLeft size={20}/></button>
+      <div className="collectible-mark"><AtSign size={54} strokeWidth={2}/></div>
+      <h1>@{card.username} <span>— коллекционное имя пользователя, принадлежащее</span></h1>
+      <div className="collectible-owner">
+        <Avatar profile={{ id: card.ownerId, displayName: card.ownerName, avatarUrl: card.ownerAvatarUrl }} size="lg"/>
+        <div><b>{card.ownerName}</b>{card.ownerUsername && <small>@{card.ownerUsername}</small>}</div>
+      </div>
+      <p className="collectible-acquisition">Приобретено на платформе Hinge {purchasedDate} за 💎 {card.price}</p>
+      <div className="collectible-actions">
+        <button type="button" className="primary-button" onClick={() => setCopied(`Владельчик: ${card.ownerName} (@${card.ownerUsername || card.ownerId})`)}>Подробнее</button>
+        <button type="button" className="collectible-copy" onClick={() => void copyLink()}>Копировать ссылку</button>
+      </div>
+      {copied && <p className="collectible-feedback" role="status">{copied}</p>}
+    </div>
+  </div>;
+}
+
 function AdminStarsPage() {
   const { user } = useAuth();
   const [publicId, setPublicId] = useState('');
@@ -2313,6 +2374,37 @@ function AdminStarsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  type AdminCollectible = {
+    id: string;
+    username: string;
+    price: number;
+    purchasedAt: string;
+    ownerId: string;
+    ownerPublicId: string;
+    ownerName: string;
+    ownerUsername: string | null;
+  };
+  const [collectibles, setCollectibles] = useState<AdminCollectible[]>([]);
+  const [collectibleUsername, setCollectibleUsername] = useState('');
+  const [collectibleUser, setCollectibleUser] = useState('');
+  const [collectiblePrice, setCollectiblePrice] = useState('');
+  const [collectibleDate, setCollectibleDate] = useState('');
+  const [collectibleBusy, setCollectibleBusy] = useState(false);
+  const [collectibleError, setCollectibleError] = useState('');
+  const [collectibleFeedback, setCollectibleFeedback] = useState('');
+
+  async function loadCollectibles() {
+    try {
+      const result = await apiRequest<AdminCollectible[]>('/api/messenger/admin/collectible-usernames');
+      setCollectibles(result);
+    } catch (cause) {
+      setCollectibleError(userError(cause, 'Не удалось загрузить коллекционные юзернеймы.'));
+    }
+  }
+
+  useEffect(() => {
+    if (user?.isAdmin) void loadCollectibles();
+  }, [user?.isAdmin]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -2329,6 +2421,46 @@ function AdminStarsPage() {
       setError(userError(cause, 'Не удалось начислить звёзды.'));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function issueCollectible(event: FormEvent) {
+    event.preventDefault();
+    setCollectibleError('');
+    setCollectibleFeedback('');
+    setCollectibleBusy(true);
+    try {
+      await apiRequest('/api/messenger/admin/collectible-usernames', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: collectibleUsername.trim(),
+          user: collectibleUser.trim(),
+          price: Number(collectiblePrice),
+          purchasedAt: collectibleDate,
+        }),
+      });
+      setCollectibleFeedback('Коллекционный юзернейм выдан.');
+      setCollectibleUsername('');
+      setCollectibleUser('');
+      setCollectiblePrice('');
+      setCollectibleDate('');
+      await loadCollectibles();
+    } catch (cause) {
+      setCollectibleError(userError(cause, 'Не удалось выдать юзернейм.'));
+    } finally {
+      setCollectibleBusy(false);
+    }
+  }
+
+  async function deleteCollectible(id: string) {
+    setCollectibleError('');
+    setCollectibleFeedback('');
+    try {
+      await apiRequest(`/api/messenger/admin/collectible-usernames/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setCollectibleFeedback('Коллекционный юзернейм удалён.');
+      await loadCollectibles();
+    } catch (cause) {
+      setCollectibleError(userError(cause, 'Не удалось удалить юзернейм.'));
     }
   }
 
@@ -2373,6 +2505,43 @@ function AdminStarsPage() {
       </Button>
       <p className="mono-settings-empty">Операция сохраняется в истории звёзд пользователя.</p>
     </form>
+    <section className="glass-card settings-card admin-collectibles" aria-label="Коллекционные юзернеймы">
+      <div className="settings-heading">
+        <div><h2>Коллекционные юзернеймы</h2><p>Список выданных имён и выдача новых.</p></div>
+      </div>
+      <form className="form-stack" onSubmit={event => void issueCollectible(event)}>
+        <div data-slot="form-item">
+          <label htmlFor="collectible-username">Юзернейм</label>
+          <Input id="collectible-username" required value={collectibleUsername} onChange={event => setCollectibleUsername(event.target.value.replace(/^@/, '').toLowerCase())} placeholder="Например, neon" />
+        </div>
+        <div data-slot="form-item">
+          <label htmlFor="collectible-user">Пользователь</label>
+          <Input id="collectible-user" required value={collectibleUser} onChange={event => setCollectibleUser(event.target.value)} placeholder="Имя пользователя или числовой ID" />
+        </div>
+        <div data-slot="form-item">
+          <label htmlFor="collectible-price">Цена, 💎</label>
+          <Input id="collectible-price" type="number" min={0} step={0.01} required value={collectiblePrice} onChange={event => setCollectiblePrice(event.target.value)} placeholder="Например, 6" />
+        </div>
+        <div data-slot="form-item">
+          <label htmlFor="collectible-date">Дата приобретения</label>
+          <Input id="collectible-date" type="datetime-local" required value={collectibleDate} onChange={event => setCollectibleDate(event.target.value)} />
+        </div>
+        {collectibleError && <p className="form-error" role="alert">{collectibleError}</p>}
+        {collectibleFeedback && <p className="saved-note" role="status">{collectibleFeedback}</p>}
+        <Button className="primary-button" type="submit" disabled={collectibleBusy || !collectibleUsername || !collectibleUser || collectiblePrice === '' || !collectibleDate}>
+          {collectibleBusy ? <><LoaderCircle className="spin" size={16}/> Выдаём…</> : <><AtSign size={16}/> Выдать</>}
+        </Button>
+      </form>
+      <div className="collectible-admin-list">
+        {collectibles.map(item => (
+          <div className="collectible-admin-row" key={item.id}>
+            <div><b>@{item.username}</b><span>{item.ownerName}{item.ownerUsername ? ` · @${item.ownerUsername}` : ''} · ID {item.ownerPublicId}</span><small>{format(new Date(item.purchasedAt), 'd MMM yyyy, HH:mm', { locale: ru })} · 💎 {item.price}</small></div>
+            <button type="button" className="collectible-delete" onClick={() => void deleteCollectible(item.id)} aria-label={`Удалить @${item.username}`}><Trash2 size={16}/><span>Удалить</span></button>
+          </div>
+        ))}
+        {!collectibles.length && <p className="mono-settings-empty">Коллекционных юзернеймов пока нет.</p>}
+      </div>
+    </section>
   </div>;
 }
 
@@ -2907,6 +3076,7 @@ function AppRoutes() {
     <Route path="/profile/edit" component={AccountEditPage}/>
     <Route path="/profile/username" component={UsernameEditPage}/>
     <Route path="/profile" component={ProfilePage}/>
+    <Route path="/collectible/:username" component={CollectibleUsernamePage}/>
     <Route path="/stars" component={StarsPage}/>
     <Route path="/admin" component={AdminStarsPage}/>
     <Route component={NotFound}/>

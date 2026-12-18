@@ -8,6 +8,21 @@ export type Profile = {
   bio: string;
   avatarUrl: string | null;
   lastSeen: string | null;
+  collectibleUsernames: CollectibleUsername[];
+};
+
+export type CollectibleUsername = {
+  id: string;
+  username: string;
+  price: number;
+  purchasedAt: string;
+};
+
+export type CollectibleUsernameCard = CollectibleUsername & {
+  ownerId: string;
+  ownerName: string;
+  ownerUsername: string | null;
+  ownerAvatarUrl: string | null;
 };
 
 export type DirectMessage = {
