@@ -115,10 +115,10 @@ a { color:inherit; text-decoration:none; }
 }
 .collectible-sheet {
   width: min(520px, calc(100% - 24px));
-  max-height: min(48dvh, 500px);
+  max-height: min(54dvh, 540px);
   margin: 0 12px max(12px, env(safe-area-inset-bottom));
   border-radius: 28px 28px 24px 24px;
-  overflow-y: auto;
+  overflow: visible;
   animation: collectible-sheet-in .22s cubic-bezier(.2,.75,.25,1);
   touch-action: pan-y;
 }
@@ -139,39 +139,45 @@ a { color:inherit; text-decoration:none; }
 }
 .collectible-card.collectible-sheet {
   min-height: 0;
-  padding: 26px 38px 18px;
+  padding: 18px 30px 14px;
 }
 .collectible-sheet .collectible-mark {
-  width: 88px;
-  height: 88px;
-  flex: 0 0 88px;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
   aspect-ratio: 1;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .collectible-sheet .collectible-mark svg {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
 }
 .collectible-sheet h1 {
-  font-size: 24px;
+  font-size: 22px;
 }
 .collectible-sheet .collectible-owner {
   width: fit-content;
-  min-height: 48px;
-  margin: 12px 0 8px;
-  padding: 4px 12px 4px 5px;
+  max-width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 0 6px;
+  padding: 3px 10px 3px 4px;
+  gap: 8px;
   border-radius: 999px;
-  background: rgba(145, 177, 201, .10);
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
 }
 .collectible-sheet .collectible-owner .avatar {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   aspect-ratio: 1;
 }
 .collectible-sheet .collectible-acquisition {
-  margin: 4px 0 12px;
-  font-size: 15px;
+  margin: 3px 0 8px;
+  font-size: 14px;
 }
 .collectible-back {
   position: absolute;
@@ -222,18 +228,22 @@ a { color:inherit; text-decoration:none; }
 .collectible-actions {
   width: 100%;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin-top: auto;
+  flex: 0 0 auto;
 }
-.collectible-actions button { min-height: 48px; border-radius: 16px; }
+.collectible-actions button { min-height: 42px; border-radius: 14px; flex-shrink: 0; }
 .collectible-copy {
-  border: 0;
-  background: rgba(10, 20, 29, .72);
-  color: #fff;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--text);
+  box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   font-size: 16px;
   cursor: pointer;
 }
-.collectible-feedback { margin: 8px 0 0; color: var(--text-2); }
+.collectible-feedback { margin: 4px 0 0; color: var(--text-2); }
 .admin-collectibles { margin-top: 22px; }
 .collectible-admin-list { display: grid; gap: 8px; margin-top: 18px; }
 .collectible-admin-row {
@@ -263,26 +273,26 @@ a { color:inherit; text-decoration:none; }
 @media (max-width: 680px) {
   .collectible-sheet {
     width: 100%;
-    max-height: 58dvh;
+    max-height: 66dvh;
     margin: 0;
     border-radius: 24px 24px 0 0;
   }
   .collectible-card.collectible-sheet {
-    padding: 22px 18px calc(12px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(10px + env(safe-area-inset-bottom));
   }
   .collectible-sheet .collectible-mark {
-    width: 82px;
-    height: 82px;
-    flex-basis: 82px;
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
   }
   .collectible-sheet h1 {
-    font-size: 22px;
+    font-size: 20px;
   }
   .collectible-sheet .collectible-acquisition {
     font-size: 14px;
   }
   .collectible-actions button {
-    min-height: 46px;
+    min-height: 40px;
   }
 }
 
