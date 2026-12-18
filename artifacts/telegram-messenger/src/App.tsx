@@ -2322,6 +2322,11 @@ function CollectibleUsernamePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const swipeStartRef = useRef<number | null>(null);
+
+  function closeSheet() {
+    setPath('/profile');
+  }
 
   useEffect(() => {
     let active = true;
@@ -2334,6 +2339,19 @@ function CollectibleUsernamePage() {
     return () => { active = false; };
   }, [params.username]);
 
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeSheet();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   async function copyLink() {
     if (!card) return;
     try {
@@ -2344,13 +2362,49 @@ function CollectibleUsernamePage() {
     }
   }
 
-  if (loading) return <div className="collectible-page"><div className="collectible-card glass-card"><LoaderCircle className="spin" size={30}/></div></div>;
-  if (error || !card) return <div className="collectible-page"><div className="collectible-card glass-card"><StateBlock title="Юзернейм недоступен" detail={error || 'Коллекционный юзернейм не найден.'}/></div></div>;
+  if (loading) return createPortal(
+    <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
+      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
+        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
+        <LoaderCircle className="spin" size={30}/>
+      </div>
+    </div>,
+    document.body,
+  );
+  if (error || !card) return createPortal(
+    <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
+      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
+        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
+        <StateBlock title="Юзернейм недоступен" detail={error || 'Коллекционный юзернейм не найден.'}/>
+      </div>
+    </div>,
+    document.body,
+  );
 
   const purchasedDate = format(new Date(card.purchasedAt), 'd MMM yyyy, HH:mm', { locale: ru });
-  return <div className="collectible-page">
-    <div className="collectible-card glass-card">
-      <button type="button" className="collectible-back" onClick={() => setPath('/profile')} aria-label="Назад в профиль"><ArrowLeft size={20}/></button>
+  return createPortal(
+    <div
+      className="collectible-sheet-backdrop"
+      role="presentation"
+      onPointerDown={event => {
+        if (event.target === event.currentTarget) closeSheet();
+      }}
+    >
+      <div
+        className="collectible-card collectible-sheet glass-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Коллекционный юзернейм @${card.username}`}
+        onPointerDown={event => { swipeStartRef.current = event.clientY; }}
+        onPointerUp={event => {
+          const start = swipeStartRef.current;
+          swipeStartRef.current = null;
+          if (start !== null && event.clientY - start > 80) closeSheet();
+        }}
+        onPointerCancel={() => { swipeStartRef.current = null; }}
+      >
+        <div className="collectible-sheet-handle" aria-hidden="true"/>
+        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
       <div className="collectible-mark"><AtSign size={54} strokeWidth={2}/></div>
       <h1>@{card.username} <span>— коллекционное имя пользователя, принадлежащее</span></h1>
       <div className="collectible-owner">
@@ -2364,7 +2418,9 @@ function CollectibleUsernamePage() {
       </div>
       {copied && <p className="collectible-feedback" role="status">{copied}</p>}
     </div>
-  </div>;
+    </div>,
+    document.body,
+  );
 }
 
 function AdminStarsPage() {
