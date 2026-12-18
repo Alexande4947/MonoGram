@@ -2365,7 +2365,6 @@ function CollectibleUsernamePage() {
   if (loading) return createPortal(
     <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
       <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
-        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
         <LoaderCircle className="spin" size={30}/>
       </div>
     </div>,
@@ -2374,7 +2373,6 @@ function CollectibleUsernamePage() {
   if (error || !card) return createPortal(
     <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
       <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
-        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
         <StateBlock title="Юзернейм недоступен" detail={error || 'Коллекционный юзернейм не найден.'}/>
       </div>
     </div>,
@@ -2403,15 +2401,13 @@ function CollectibleUsernamePage() {
         }}
         onPointerCancel={() => { swipeStartRef.current = null; }}
       >
-        <div className="collectible-sheet-handle" aria-hidden="true"/>
-        <button type="button" className="collectible-back" onClick={closeSheet} aria-label="Закрыть"><X size={20}/></button>
       <div className="collectible-mark"><AtSign size={54} strokeWidth={2}/></div>
       <h1>@{card.username} <span>— коллекционное имя пользователя, принадлежащее</span></h1>
       <div className="collectible-owner">
         <Avatar profile={{ id: card.ownerId, displayName: card.ownerName, avatarUrl: card.ownerAvatarUrl }} size="lg"/>
-        <div><b>{card.ownerName}</b>{card.ownerUsername && <small>@{card.ownerUsername}</small>}</div>
+        <b>{card.ownerName}</b>
       </div>
-      <p className="collectible-acquisition">Приобретено на платформе Hinge {purchasedDate} за 💎 {card.price}</p>
+      <p className="collectible-acquisition">Это имя приобретено на платформе Hinge {purchasedDate} за 💎 {card.price}</p>
       <div className="collectible-actions">
         <button type="button" className="primary-button" onClick={() => setCopied(`Владельчик: ${card.ownerName} (@${card.ownerUsername || card.ownerId})`)}>Подробнее</button>
         <button type="button" className="collectible-copy" onClick={() => void copyLink()}>Копировать ссылку</button>
