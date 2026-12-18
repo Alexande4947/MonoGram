@@ -109,8 +109,8 @@ a { color:inherit; text-decoration:none; }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(3, 9, 16, 0.42);
-  backdrop-filter: blur(2px);
+  background: rgba(3, 9, 16, 0.28);
+  backdrop-filter: blur(1.5px);
   animation: fade-in .16s ease-out;
 }
 .collectible-sheet {
@@ -140,7 +140,22 @@ a { color:inherit; text-decoration:none; }
 .collectible-card.collectible-sheet {
   min-height: 0;
   padding: 18px 30px 14px;
+  color: var(--text);
+  background: rgba(248, 251, 253, .96);
+  border: 1px solid rgba(255, 255, 255, .82);
+  box-shadow: 0 10px 30px rgba(36, 70, 112, .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .collectible-card.collectible-sheet {
+    background: linear-gradient(145deg, rgba(28, 43, 58, .88), rgba(21, 33, 46, .82));
+    border-color: rgba(255, 255, 255, .10);
+    box-shadow: 0 8px 24px rgba(1, 8, 14, .12);
+  }
+}
+:root[data-theme="dark"] .collectible-card.collectible-sheet,
+.dark .collectible-card.collectible-sheet {
   background: linear-gradient(145deg, rgba(28, 43, 58, .88), rgba(21, 33, 46, .82));
+  border-color: rgba(255, 255, 255, .10);
   box-shadow: 0 8px 24px rgba(1, 8, 14, .12);
 }
 .collectible-sheet .collectible-mark {
@@ -160,24 +175,24 @@ a { color:inherit; text-decoration:none; }
 .collectible-sheet .collectible-owner {
   width: fit-content;
   max-width: 100%;
-  min-height: 34px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
   margin: 8px 0 6px;
-  padding: 2px 7px 2px 2px;
-  gap: 5px;
+  padding: 1px 6px 1px 1px;
+  gap: 4px;
   border-radius: 999px;
   border: 1px solid var(--glass-border);
   background: var(--glass);
   box-shadow: none;
 }
 .collectible-sheet .collectible-owner .avatar {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   aspect-ratio: 1;
 }
-.collectible-sheet .collectible-owner b { font-size: 14px; }
+.collectible-sheet .collectible-owner b { font-size: 13px; }
 .collectible-sheet .collectible-acquisition {
   margin: 3px 0 8px;
   font-size: 14px;
