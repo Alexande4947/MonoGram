@@ -1756,6 +1756,7 @@ function ProfilePage() {
   const profileAvatarRef = useRef<HTMLDivElement>(null);
   const profilePullStartRef = useRef<number | null>(null);
   const profilePullRef = useRef(0);
+  const profileBannerExpandedRef = useRef(false);
   const form = useForm<{username:string;avatarUrl:string}>({defaultValues:{username:'',avatarUrl:''}});
   const profile = query.data;
   const displayedProfile = profile && avatarPreview ? { ...profile, avatarUrl: avatarPreview } : profile;
@@ -1832,6 +1833,7 @@ function ProfilePage() {
   function resetProfilePull() {
     profilePullStartRef.current = null;
     profilePullRef.current = 0;
+    profileBannerExpandedRef.current = false;
     if (profilePageRef.current) profilePageRef.current.classList.remove('tg-profile-pulling');
     if (profileHeaderRef.current) profileHeaderRef.current.style.height = '';
     if (profileAvatarRef.current) {
@@ -1850,6 +1852,12 @@ function ProfilePage() {
     }
   }
 
+  function finishProfilePull() {
+    profilePullStartRef.current = null;
+    profilePullRef.current = 0;
+    if (profilePageRef.current) profilePageRef.current.classList.remove('tg-profile-pulling');
+  }
+
   function handleProfileTouchStart(event: TouchEvent<HTMLDivElement>) {
     if ((event.currentTarget.scrollTop || 0) <= 2) {
       profilePullStartRef.current = event.touches[0]?.clientY ?? null;
@@ -1860,8 +1868,13 @@ function ProfilePage() {
 
   function handleProfileTouchMove(event: TouchEvent<HTMLDivElement>) {
     const start = profilePullStartRef.current;
-    if (start === null || event.currentTarget.scrollTop > 0) return;
+    if (start === null) return;
     const current = event.touches[0]?.clientY ?? start;
+    if (profileBannerExpandedRef.current) {
+      if (current < start) resetProfilePull();
+      return;
+    }
+    if (event.currentTarget.scrollTop > 0) return;
     const pull = Math.min(120, Math.max(0, current - start));
     profilePullRef.current = pull;
     if (!pull) {
@@ -1869,6 +1882,7 @@ function ProfilePage() {
       return;
     }
     event.currentTarget.classList.add('tg-profile-pulling');
+    profileBannerExpandedRef.current = true;
     const progress = pull / 120;
     if (profileAvatarRef.current) {
       profileAvatarRef.current.style.width = '100%';
@@ -1913,8 +1927,8 @@ function ProfilePage() {
     className="page-content tg-profile-page"
     onTouchStart={handleProfileTouchStart}
     onTouchMove={handleProfileTouchMove}
-    onTouchEnd={resetProfilePull}
-    onTouchCancel={resetProfilePull}
+    onTouchEnd={finishProfilePull}
+    onTouchCancel={finishProfilePull}
     onScroll={event => {
       if (event.currentTarget.scrollTop > 2) resetProfilePull();
     }}
