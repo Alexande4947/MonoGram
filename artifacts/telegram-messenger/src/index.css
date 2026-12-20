@@ -105,7 +105,7 @@ a { color:inherit; text-decoration:none; }
   position: relative;
   display: block;
   min-height: 100px;
-  margin-bottom: 14px;
+  margin-bottom: 0;
   transition: height .32s cubic-bezier(.2,.75,.25,1);
   will-change: height;
 }
@@ -153,18 +153,10 @@ a { color:inherit; text-decoration:none; }
   text-shadow: 0 1px 5px rgba(0, 0, 0, .45);
 }
 .tg-profile-page.tg-profile-banner-expanded .tg-profile-header h1 {
-  bottom: 112px;
+  bottom: 52px;
 }
 .tg-profile-page.tg-profile-banner-expanded .tg-profile-status {
-  bottom: 92px;
-}
-.tg-profile-page.tg-profile-banner-expanded .tg-profile-actions {
-  position: absolute;
-  z-index: 2;
-  left: 12px;
-  right: 12px;
-  bottom: 10px;
-  margin: 0;
+  bottom: 28px;
 }
 .tg-profile-page.tg-profile-pulling .tg-profile-avatar-wrap {
   transition: none;
