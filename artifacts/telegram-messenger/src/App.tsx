@@ -1923,7 +1923,7 @@ function ProfilePage() {
             </button>
           </div>}
         </div>
-        <div className="tg-profile-info-row tg-profile-username-row" ref={usernameMenuRef}>
+        <div className={`tg-profile-info-row tg-profile-username-row${profile?.collectibleUsernames?.length ? ' has-collectible-usernames' : ''}`} ref={usernameMenuRef}>
           <button
             className="tg-profile-username-trigger"
             type="button"
@@ -1933,8 +1933,17 @@ function ProfilePage() {
             data-testid="button-profile-username-menu"
           >
             <p className="tg-profile-username">{profile?.username ? `@${profile.username}` : 'Не задано'}</p>
-            <span>Имя пользователя</span>
+            {!profile?.collectibleUsernames?.length && <span>Имя пользователя</span>}
           </button>
+          {profile?.collectibleUsernames?.length ? <div className="tg-profile-collectible-row">
+            <span>а также</span>{' '}
+            {profile.collectibleUsernames.map((item, index) => (
+              <span key={item.id}>
+                {index > 0 ? ', ' : ''}
+                <Link href={`/collectible/${encodeURIComponent(item.username)}`} className="tg-profile-collectible-link">@{item.username}</Link>
+              </span>
+            ))}
+          </div> : null}
           {usernameMenuOpen && <div className="tg-profile-username-menu glass-card" role="menu" aria-label="Действия с именем пользователя">
             <button type="button" role="menuitem" onClick={() => void copyUsername()} data-testid="button-copy-profile-username">
               <Copy size={16}/><span>Копировать имя</span>
@@ -1944,15 +1953,6 @@ function ProfilePage() {
             </button>
           </div>}
         </div>
-        {profile?.collectibleUsernames?.length ? <div className="tg-profile-collectible-row">
-          <span>а также</span>{' '}
-          {profile.collectibleUsernames.map((item, index) => (
-            <span key={item.id}>
-              {index > 0 ? ', ' : ''}
-              <Link href={`/collectible/${encodeURIComponent(item.username)}`} className="tg-profile-collectible-link">@{item.username}</Link>
-            </span>
-          ))}
-        </div> : null}
       </section>
       {bioNotice && <p className="tg-profile-bio-notice" role="status">{bioNotice}</p>}
       {usernameNotice && <p className="tg-profile-username-notice" role="status">{usernameNotice}</p>}
