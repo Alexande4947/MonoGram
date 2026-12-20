@@ -1833,8 +1833,18 @@ function ProfilePage() {
     profilePullStartRef.current = null;
     profilePullRef.current = 0;
     if (profilePageRef.current) profilePageRef.current.classList.remove('tg-profile-pulling');
-    if (profileHeaderRef.current) profileHeaderRef.current.style.transform = '';
-    if (profileAvatarRef.current) profileAvatarRef.current.style.transform = '';
+    if (profileHeaderRef.current) profileHeaderRef.current.style.height = '';
+    if (profileAvatarRef.current) {
+      profileAvatarRef.current.style.width = '';
+      profileAvatarRef.current.style.height = '';
+      profileAvatarRef.current.style.borderRadius = '';
+      const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
+      if (avatar) {
+        avatar.style.width = '';
+        avatar.style.height = '';
+        avatar.style.borderRadius = '';
+      }
+    }
   }
 
   function handleProfileTouchStart(event: TouchEvent<HTMLDivElement>) {
@@ -1853,10 +1863,18 @@ function ProfilePage() {
     profilePullRef.current = pull;
     if (!pull) return;
     event.currentTarget.classList.add('tg-profile-pulling');
-    const avatarScale = 1 + pull / 520;
-    const headerScale = 1 + pull / 1500;
-    if (profileAvatarRef.current) profileAvatarRef.current.style.transform = `translateZ(0) scale(${avatarScale})`;
-    if (profileHeaderRef.current) profileHeaderRef.current.style.transform = `translateZ(0) scale(${1 + (headerScale - 1) * 0.55}, ${headerScale})`;
+    const progress = pull / 120;
+    if (profileAvatarRef.current) {
+      profileAvatarRef.current.style.width = `calc(100% - ${Math.round(32 * (1 - progress))}px)`;
+      profileAvatarRef.current.style.height = `${Math.round(100 + 120 * progress)}px`;
+      profileAvatarRef.current.style.borderRadius = `${Math.round(50 - 32 * progress)}px`;
+      const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
+      if (avatar) {
+        avatar.style.width = '100%';
+        avatar.style.height = '100%';
+        avatar.style.borderRadius = `${Math.round(50 - 32 * progress)}px`;
+      }
+    }
   }
 
   async function uploadAvatarFile(file: File) {
