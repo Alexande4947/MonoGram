@@ -152,6 +152,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .primary-button:hover { background: linear-gradient(160deg, color-mix(in srgb, var(--blue) 86%, transparent), color-mix(in srgb, var(--blue-2) 86%, transparent)); transform: none; }
 .primary-button:active, .outline-button:active { transform: scale(.96); }
 .primary-button:disabled { opacity: .5; transform: none; box-shadow: none; }
+.collectible-actions .primary-button,
+.collectible-actions .primary-button:hover:not(:disabled),
+.collectible-actions .primary-button:active,
+.collectible-actions .primary-button:disabled {
+  background: #3390ec !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+}
+.collectible-actions .primary-button::before {
+  display: none !important;
+}
 .outline-button {
   background: var(--glass); color: var(--blue); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-edge);
