@@ -1904,20 +1904,20 @@ function ProfilePage() {
     event.currentTarget.classList.add('tg-profile-banner-expanded');
     profileBannerExpandedRef.current = true;
     const progress = pull / 120;
-    const targetBannerHeight = Math.max(100, (profileHeroRef.current?.clientWidth ?? 400) * 0.75);
+    const targetBannerHeight = Math.max(180, (profileHeroRef.current?.clientWidth ?? 400) * 9 / 16);
     const bannerHeight = Math.round(100 + (targetBannerHeight - 100) * progress);
     if (profileHeroRef.current) profileHeroRef.current.style.height = `${bannerHeight}px`;
     if (profileAvatarRef.current) {
       profileAvatarRef.current.style.width = '100%';
       profileAvatarRef.current.style.height = `${bannerHeight}px`;
-      profileAvatarRef.current.style.borderRadius = `${Math.round(50 * (1 - progress))}px`;
+      profileAvatarRef.current.style.borderRadius = '8px';
       profileAvatarRef.current.style.marginLeft = '0';
       profileAvatarRef.current.style.marginRight = '0';
       const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
       if (avatar) {
         avatar.style.width = '100%';
         avatar.style.height = '100%';
-        avatar.style.borderRadius = `${Math.round(50 * (1 - progress))}px`;
+        avatar.style.borderRadius = '8px';
         avatar.style.objectPosition = '50% 50%';
       }
     }
