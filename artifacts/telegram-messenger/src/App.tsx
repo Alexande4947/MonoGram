@@ -1838,17 +1838,20 @@ function ProfilePage() {
       profileAvatarRef.current.style.width = '';
       profileAvatarRef.current.style.height = '';
       profileAvatarRef.current.style.borderRadius = '';
+      profileAvatarRef.current.style.marginLeft = '';
+      profileAvatarRef.current.style.marginRight = '';
       const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
       if (avatar) {
         avatar.style.width = '';
         avatar.style.height = '';
         avatar.style.borderRadius = '';
+        avatar.style.objectPosition = '';
       }
     }
   }
 
   function handleProfileTouchStart(event: TouchEvent<HTMLDivElement>) {
-    if ((event.currentTarget.scrollTop || 0) <= 0) {
+    if ((event.currentTarget.scrollTop || 0) <= 2) {
       profilePullStartRef.current = event.touches[0]?.clientY ?? null;
     } else {
       profilePullStartRef.current = null;
@@ -1861,18 +1864,24 @@ function ProfilePage() {
     const current = event.touches[0]?.clientY ?? start;
     const pull = Math.min(120, Math.max(0, current - start));
     profilePullRef.current = pull;
-    if (!pull) return;
+    if (!pull) {
+      resetProfilePull();
+      return;
+    }
     event.currentTarget.classList.add('tg-profile-pulling');
     const progress = pull / 120;
     if (profileAvatarRef.current) {
-      profileAvatarRef.current.style.width = `calc(100% - ${Math.round(32 * (1 - progress))}px)`;
-      profileAvatarRef.current.style.height = `${Math.round(100 + 120 * progress)}px`;
-      profileAvatarRef.current.style.borderRadius = `${Math.round(50 - 32 * progress)}px`;
+      profileAvatarRef.current.style.width = '100%';
+      profileAvatarRef.current.style.height = `${Math.round(100 + 170 * progress)}px`;
+      profileAvatarRef.current.style.borderRadius = `${Math.round(50 - 40 * progress)}px`;
+      profileAvatarRef.current.style.marginLeft = '0';
+      profileAvatarRef.current.style.marginRight = '0';
       const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
       if (avatar) {
         avatar.style.width = '100%';
         avatar.style.height = '100%';
-        avatar.style.borderRadius = `${Math.round(50 - 32 * progress)}px`;
+        avatar.style.borderRadius = `${Math.round(50 - 40 * progress)}px`;
+        avatar.style.objectPosition = '50% 50%';
       }
     }
   }
@@ -1906,6 +1915,9 @@ function ProfilePage() {
     onTouchMove={handleProfileTouchMove}
     onTouchEnd={resetProfilePull}
     onTouchCancel={resetProfilePull}
+    onScroll={event => {
+      if (event.currentTarget.scrollTop > 2) resetProfilePull();
+    }}
   >
     <input
       ref={avatarInputRef}
