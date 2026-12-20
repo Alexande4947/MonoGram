@@ -1,4 +1,4 @@
-import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type TouchEvent } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type TouchEvent, type TransitionEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Route, Switch, Router as WouterRouter, Link, useLocation, useParams } from 'wouter';
@@ -1752,7 +1752,7 @@ function ProfilePage() {
   const bioMenuRef = useRef<HTMLDivElement>(null);
   const usernameMenuRef = useRef<HTMLDivElement>(null);
   const profilePageRef = useRef<HTMLDivElement>(null);
-  const profileHeaderRef = useRef<HTMLElement>(null);
+  const profileHeroRef = useRef<HTMLDivElement>(null);
   const profileAvatarRef = useRef<HTMLDivElement>(null);
   const profilePullStartRef = useRef<number | null>(null);
   const profilePullRef = useRef(0);
@@ -1833,15 +1833,34 @@ function ProfilePage() {
   function resetProfilePull() {
     profilePullStartRef.current = null;
     profilePullRef.current = 0;
+    if (!profileBannerExpandedRef.current) return;
     profileBannerExpandedRef.current = false;
     if (profilePageRef.current) profilePageRef.current.classList.remove('tg-profile-pulling');
-    if (profileHeaderRef.current) profileHeaderRef.current.style.height = '';
+    if (profileHeroRef.current) profileHeroRef.current.style.height = '100px';
+    if (profileAvatarRef.current) {
+      profileAvatarRef.current.style.width = '100px';
+      profileAvatarRef.current.style.height = '100px';
+      profileAvatarRef.current.style.borderRadius = '50%';
+      profileAvatarRef.current.style.marginLeft = '';
+      profileAvatarRef.current.style.marginRight = '';
+      const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
+      if (avatar) {
+        avatar.style.width = '100px';
+        avatar.style.height = '100px';
+        avatar.style.borderRadius = '50%';
+        avatar.style.objectPosition = '';
+      }
+    }
+  }
+
+  function finishProfileBannerCollapse(event: TransitionEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || event.propertyName !== 'height' || profileBannerExpandedRef.current) return;
+    profilePageRef.current?.classList.remove('tg-profile-banner-expanded');
+    if (profileHeroRef.current) profileHeroRef.current.style.height = '';
     if (profileAvatarRef.current) {
       profileAvatarRef.current.style.width = '';
       profileAvatarRef.current.style.height = '';
       profileAvatarRef.current.style.borderRadius = '';
-      profileAvatarRef.current.style.marginLeft = '';
-      profileAvatarRef.current.style.marginRight = '';
       const avatar = profileAvatarRef.current.querySelector<HTMLElement>('.avatar');
       if (avatar) {
         avatar.style.width = '';
@@ -1882,11 +1901,14 @@ function ProfilePage() {
       return;
     }
     event.currentTarget.classList.add('tg-profile-pulling');
+    event.currentTarget.classList.add('tg-profile-banner-expanded');
     profileBannerExpandedRef.current = true;
     const progress = pull / 120;
+    const bannerHeight = Math.round(100 + 200 * progress);
+    if (profileHeroRef.current) profileHeroRef.current.style.height = `${bannerHeight}px`;
     if (profileAvatarRef.current) {
       profileAvatarRef.current.style.width = '100%';
-      profileAvatarRef.current.style.height = `${Math.round(100 + 170 * progress)}px`;
+      profileAvatarRef.current.style.height = `${bannerHeight}px`;
       profileAvatarRef.current.style.borderRadius = `${Math.round(50 - 40 * progress)}px`;
       profileAvatarRef.current.style.marginLeft = '0';
       profileAvatarRef.current.style.marginRight = '0';
@@ -1959,24 +1981,26 @@ function ProfilePage() {
           </div>}
         </div>
       </header>
-      <header ref={profileHeaderRef} className="tg-profile-header">
-        <div ref={profileAvatarRef} className="tg-profile-avatar-wrap">
-          <Avatar profile={displayedProfile} size="lg"/>
-        </div>
-        <h1>{profile?.displayName || 'Пользователь'}</h1>
-        <span className="tg-profile-status">{formatPhone(user?.phone)} · ID {profile?.publicId}</span>
-      </header>
+      <div ref={profileHeroRef} className="tg-profile-hero" onTransitionEnd={finishProfileBannerCollapse}>
+        <header className="tg-profile-header">
+          <div ref={profileAvatarRef} className="tg-profile-avatar-wrap">
+            <Avatar profile={displayedProfile} size="lg"/>
+          </div>
+          <h1>{profile?.displayName || 'Пользователь'}</h1>
+          <span className="tg-profile-status">{formatPhone(user?.phone)} · ID {profile?.publicId}</span>
+        </header>
 
-      <div className="tg-profile-actions" aria-label="Действия профиля">
-        <button type="button" onClick={openPhotoEditor} disabled={uploadingAvatar} data-testid="button-profile-photo">
-          <Camera size={24}/><span>{uploadingAvatar ? 'Загружаем…' : 'Выбрать фото'}</span>
-        </button>
-        <button type="button" onClick={() => setPath('/profile/edit')} data-testid="button-edit-profile">
-          <PenLine size={19}/><span>Изменить</span>
-        </button>
-        <button type="button" onClick={() => setPath('/settings')} data-testid="button-profile-settings">
-          <Settings2 size={19}/><span>Настройки</span>
-        </button>
+        <div className="tg-profile-actions" aria-label="Действия профиля">
+          <button type="button" onClick={openPhotoEditor} disabled={uploadingAvatar} data-testid="button-profile-photo">
+            <Camera size={24}/><span>{uploadingAvatar ? 'Загружаем…' : 'Выбрать фото'}</span>
+          </button>
+          <button type="button" onClick={() => setPath('/profile/edit')} data-testid="button-edit-profile">
+            <PenLine size={19}/><span>Изменить</span>
+          </button>
+          <button type="button" onClick={() => setPath('/settings')} data-testid="button-profile-settings">
+            <Settings2 size={19}/><span>Настройки</span>
+          </button>
+        </div>
       </div>
 
       <section className="tg-profile-card glass-card" aria-label="Данные профиля">
