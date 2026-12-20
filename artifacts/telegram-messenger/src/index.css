@@ -95,6 +95,24 @@ a { color:inherit; text-decoration:none; }
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
+.tg-profile-page {
+  overscroll-behavior-y: contain;
+}
+.tg-profile-header {
+  transform-origin: center bottom;
+  transition: transform .32s cubic-bezier(.2,.75,.25,1);
+  will-change: transform;
+}
+.tg-profile-avatar-wrap {
+  transform-origin: center center;
+  transition: transform .32s cubic-bezier(.2,.75,.25,1);
+  will-change: transform;
+}
+.tg-profile-page.tg-profile-pulling .tg-profile-header,
+.tg-profile-page.tg-profile-pulling .tg-profile-avatar-wrap {
+  transition: none;
+}
+
 .tg-profile-collectible-row {
   padding: 11px 16px 16px;
   color: var(--text-2);
@@ -197,6 +215,22 @@ a { color:inherit; text-decoration:none; }
   height: 24px;
   flex: 0 0 24px;
   aspect-ratio: 1;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  overflow: hidden;
+  line-height: 0;
+  display: grid;
+  place-items: center;
+}
+.collectible-sheet .collectible-owner .avatar img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
 }
 .collectible-sheet .collectible-owner b { font-size: 13px; }
 .collectible-sheet .collectible-acquisition {

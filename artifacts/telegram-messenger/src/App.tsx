@@ -1,4 +1,4 @@
-import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Route, Switch, Router as WouterRouter, Link, useLocation, useParams } from 'wouter';
@@ -1751,6 +1751,11 @@ function ProfilePage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bioMenuRef = useRef<HTMLDivElement>(null);
   const usernameMenuRef = useRef<HTMLDivElement>(null);
+  const profilePageRef = useRef<HTMLDivElement>(null);
+  const profileHeaderRef = useRef<HTMLElement>(null);
+  const profileAvatarRef = useRef<HTMLDivElement>(null);
+  const profilePullStartRef = useRef<number | null>(null);
+  const profilePullRef = useRef(0);
   const form = useForm<{username:string;avatarUrl:string}>({defaultValues:{username:'',avatarUrl:''}});
   const profile = query.data;
   const displayedProfile = profile && avatarPreview ? { ...profile, avatarUrl: avatarPreview } : profile;
@@ -1824,6 +1829,36 @@ function ProfilePage() {
     avatarInputRef.current?.click();
   }
 
+  function resetProfilePull() {
+    profilePullStartRef.current = null;
+    profilePullRef.current = 0;
+    if (profilePageRef.current) profilePageRef.current.classList.remove('tg-profile-pulling');
+    if (profileHeaderRef.current) profileHeaderRef.current.style.transform = '';
+    if (profileAvatarRef.current) profileAvatarRef.current.style.transform = '';
+  }
+
+  function handleProfileTouchStart(event: TouchEvent<HTMLDivElement>) {
+    if ((event.currentTarget.scrollTop || 0) <= 0) {
+      profilePullStartRef.current = event.touches[0]?.clientY ?? null;
+    } else {
+      profilePullStartRef.current = null;
+    }
+  }
+
+  function handleProfileTouchMove(event: TouchEvent<HTMLDivElement>) {
+    const start = profilePullStartRef.current;
+    if (start === null || event.currentTarget.scrollTop > 0) return;
+    const current = event.touches[0]?.clientY ?? start;
+    const pull = Math.min(120, Math.max(0, current - start));
+    profilePullRef.current = pull;
+    if (!pull) return;
+    event.currentTarget.classList.add('tg-profile-pulling');
+    const avatarScale = 1 + pull / 520;
+    const headerScale = 1 + pull / 1500;
+    if (profileAvatarRef.current) profileAvatarRef.current.style.transform = `translateZ(0) scale(${avatarScale})`;
+    if (profileHeaderRef.current) profileHeaderRef.current.style.transform = `translateZ(0) scale(${1 + (headerScale - 1) * 0.55}, ${headerScale})`;
+  }
+
   async function uploadAvatarFile(file: File) {
     if (!user) return;
     if (!file.type.startsWith('image/')) {
@@ -1846,7 +1881,14 @@ function ProfilePage() {
       setAvatarPreview(null);
     }
   }
-  return <div className="page-content tg-profile-page">
+  return <div
+    ref={profilePageRef}
+    className="page-content tg-profile-page"
+    onTouchStart={handleProfileTouchStart}
+    onTouchMove={handleProfileTouchMove}
+    onTouchEnd={resetProfilePull}
+    onTouchCancel={resetProfilePull}
+  >
     <input
       ref={avatarInputRef}
       className="tg-profile-avatar-input"
@@ -1873,8 +1915,8 @@ function ProfilePage() {
           </div>}
         </div>
       </header>
-      <header className="tg-profile-header">
-        <div className="tg-profile-avatar-wrap">
+      <header ref={profileHeaderRef} className="tg-profile-header">
+        <div ref={profileAvatarRef} className="tg-profile-avatar-wrap">
           <Avatar profile={displayedProfile} size="lg"/>
         </div>
         <h1>{profile?.displayName || 'Пользователь'}</h1>
