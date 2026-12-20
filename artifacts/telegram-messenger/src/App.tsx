@@ -1987,10 +1987,13 @@ function ProfilePage() {
           <div ref={profileAvatarRef} className="tg-profile-avatar-wrap">
             <Avatar profile={displayedProfile} size="lg"/>
           </div>
-          <h1>{profile?.displayName || 'Пользователь'}</h1>
-          <span className="tg-profile-status">{formatPhone(user?.phone)} · ID {profile?.publicId}</span>
         </header>
       </div>
+
+      <header className="tg-profile-details-header">
+        <h1>{profile?.displayName || 'Пользователь'}</h1>
+        <span className="tg-profile-status">{formatPhone(user?.phone)} · ID {profile?.publicId}</span>
+      </header>
 
       <div className="tg-profile-actions" aria-label="Действия профиля">
         <button type="button" onClick={openPhotoEditor} disabled={uploadingAvatar} data-testid="button-profile-photo">
