@@ -1923,7 +1923,7 @@ function ProfilePage() {
             </button>
           </div>}
         </div>
-        <div className="tg-profile-info-row tg-profile-username-row" ref={usernameMenuRef}>
+        <div className={`tg-profile-info-row tg-profile-username-row${profile?.collectibleUsernames?.length ? ' has-collectible-usernames' : ''}`} ref={usernameMenuRef}>
           <button
             className="tg-profile-username-trigger"
             type="button"
@@ -1933,8 +1933,17 @@ function ProfilePage() {
             data-testid="button-profile-username-menu"
           >
             <p className="tg-profile-username">{profile?.username ? `@${profile.username}` : 'Не задано'}</p>
-            <span>Имя пользователя</span>
+            {!profile?.collectibleUsernames?.length && <span>Имя пользователя</span>}
           </button>
+          {profile?.collectibleUsernames?.length ? <div className="tg-profile-collectible-row">
+            <span>а также</span>{' '}
+            {profile.collectibleUsernames.map((item, index) => (
+              <span key={item.id}>
+                {index > 0 ? ', ' : ''}
+                <Link href={`/collectible/${encodeURIComponent(item.username)}`} className="tg-profile-collectible-link">@{item.username}</Link>
+              </span>
+            ))}
+          </div> : null}
           {usernameMenuOpen && <div className="tg-profile-username-menu glass-card" role="menu" aria-label="Действия с именем пользователя">
             <button type="button" role="menuitem" onClick={() => void copyUsername()} data-testid="button-copy-profile-username">
               <Copy size={16}/><span>Копировать имя</span>
@@ -1944,15 +1953,6 @@ function ProfilePage() {
             </button>
           </div>}
         </div>
-        {profile?.collectibleUsernames?.length ? <div className="tg-profile-collectible-row">
-          <span>а также</span>{' '}
-          {profile.collectibleUsernames.map((item, index) => (
-            <span key={item.id}>
-              {index > 0 ? ', ' : ''}
-              <Link href={`/collectible/${encodeURIComponent(item.username)}`} className="tg-profile-collectible-link">@{item.username}</Link>
-            </span>
-          ))}
-        </div> : null}
       </section>
       {bioNotice && <p className="tg-profile-bio-notice" role="status">{bioNotice}</p>}
       {usernameNotice && <p className="tg-profile-username-notice" role="status">{usernameNotice}</p>}
@@ -2363,16 +2363,26 @@ function CollectibleUsernamePage() {
   }
 
   if (loading) return createPortal(
-    <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
-      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
+    <div
+      className="collectible-sheet-backdrop"
+      role="presentation"
+      onPointerDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) closeSheet(); }}
+      onClick={event => event.stopPropagation()}
+    >
+      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
         <LoaderCircle className="spin" size={30}/>
       </div>
     </div>,
     document.body,
   );
   if (error || !card) return createPortal(
-    <div className="collectible-sheet-backdrop" role="presentation" onPointerDown={event => { if (event.target === event.currentTarget) closeSheet(); }}>
-      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм">
+    <div
+      className="collectible-sheet-backdrop"
+      role="presentation"
+      onPointerDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) closeSheet(); }}
+      onClick={event => event.stopPropagation()}
+    >
+      <div className="collectible-card collectible-sheet glass-card" role="dialog" aria-modal="true" aria-label="Коллекционный юзернейм" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
         <StateBlock title="Юзернейм недоступен" detail={error || 'Коллекционный юзернейм не найден.'}/>
       </div>
     </div>,
@@ -2385,21 +2395,31 @@ function CollectibleUsernamePage() {
       className="collectible-sheet-backdrop"
       role="presentation"
       onPointerDown={event => {
+        event.stopPropagation();
         if (event.target === event.currentTarget) closeSheet();
       }}
+      onClick={event => event.stopPropagation()}
     >
       <div
         className="collectible-card collectible-sheet glass-card"
         role="dialog"
         aria-modal="true"
         aria-label={`Коллекционный юзернейм @${card.username}`}
-        onPointerDown={event => { swipeStartRef.current = event.clientY; }}
+        onPointerDown={event => {
+          event.stopPropagation();
+          swipeStartRef.current = event.clientY;
+        }}
         onPointerUp={event => {
+          event.stopPropagation();
           const start = swipeStartRef.current;
           swipeStartRef.current = null;
           if (start !== null && event.clientY - start > 80) closeSheet();
         }}
-        onPointerCancel={() => { swipeStartRef.current = null; }}
+        onPointerCancel={event => {
+          event.stopPropagation();
+          swipeStartRef.current = null;
+        }}
+        onClick={event => event.stopPropagation()}
       >
       <div className="collectible-mark"><AtSign size={54} strokeWidth={2}/></div>
       <h1>@{card.username} <span>— коллекционное имя пользователя, принадлежащее</span></h1>

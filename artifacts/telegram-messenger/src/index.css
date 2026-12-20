@@ -101,6 +101,12 @@ a { color:inherit; text-decoration:none; }
   font-size: 15px;
   line-height: 1.45;
 }
+.tg-profile-username-row.has-collectible-usernames .tg-profile-username-trigger {
+  padding-bottom: 3px;
+}
+.tg-profile-username-row.has-collectible-usernames .tg-profile-collectible-row {
+  padding: 3px 16px 12px;
+}
 .tg-profile-collectible-link { color: #70b9f2; text-decoration: none; }
 .collectible-sheet-backdrop {
   position: fixed;
